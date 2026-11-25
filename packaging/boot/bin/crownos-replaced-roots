@@ -137,6 +137,7 @@ refusal_reason() {
     if is_snapshot_root "$path"; then
         number=$(snapshot_number "$path")
         info=$mount_point/@snapshots/$number/info.xml
+        is_recovered_copy "${info%/info.xml}" || { echo 'the hook did not make it'; return; }
         has_userdata_key "$info" crownos-rollback && { echo 'it is a rollback snapshot'; return; }
         rollback_conf_names "$number" && { echo 'the rollback boot entry names it'; return; }
     fi

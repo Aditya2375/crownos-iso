@@ -46,6 +46,7 @@ jobs:
           scripts/link-check.sh channel testing ${{ matrix.microarch }} || status=$?
           [ "$status" -le 1 ] || exit "$status"
       - name: Check the release chain
+        if: ${{ !cancelled() }}
         env:
           CROWNOS_LINK_CHECK_OUTPUT: ${{ github.workspace }}/target/link-check/chain
         run: |
@@ -53,6 +54,7 @@ jobs:
           scripts/link-check.sh chain ${{ matrix.microarch }} || status=$?
           [ "$status" -le 1 ] || exit "$status"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: link-check-${{ matrix.microarch }}
           path: target/link-check
@@ -74,6 +76,8 @@ jobs:
             echo "::error::no check produced a report"
             exit 1
           fi
+          complete=false
+          [ "${#reports[@]}" -eq 6 ] && complete=true
           body=reports/body.md
           {
             echo "The daily link check found packages whose shared libraries are not provided."
@@ -92,6 +96,10 @@ jobs:
           hash=$(jq -S -c -s 'add' "${reports[@]}" | sha256sum | cut -c1-16)
           issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label link-check --state open --json number --jq '.[0].number // empty')
           if [ "$findings" -eq 0 ]; then
+            if [ "$complete" != true ]; then
+              echo "::error::only ${#reports[@]} of 6 reports exist; the issue stays as it is"
+              exit 1
+            fi
             if [ -n "$issue" ]; then
               gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The link check is clean again."
             fi
@@ -104,6 +112,7 @@ jobs:
             gh issue create --repo "$GITHUB_REPOSITORY" --label link-check \
               --title "Link check: CrownOS packages do not link" --body-file "$body"
           elif ! gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --comments --json body,comments \
-              --jq '[.body, (.comments[].body)] | last' | grep -qF "report-hash: $hash"; then
+              --jq '[.body, (.comments[].body)] | .[]' | grep -qF "report-hash: $hash"; then
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$body"
           fi
+          [ "$complete" = true ] || { echo "::error::only ${#reports[@]} of 6 reports exist"; exit 1; }

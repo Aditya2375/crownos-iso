@@ -261,6 +261,23 @@ snapshots_of_other_origin_stay() {
     check "the snapshot of the boot entry is not deleted" exists @snapshots/2/snapshot
 }
 
+a_snapshot_that_snapper_made_stays() {
+    fresh_filesystem
+    boot_default_system
+    take_rollback_snapshot 1
+    mkdir "$top/@snapshots/5"
+    btrfs subvolume snapshot "$top/@" "$top/@snapshots/5/snapshot" >/dev/null
+    printf '<snapshot><num>5</num><description>snapper rollback</description></snapshot>\n' >"$top/@snapshots/5/info.xml"
+    btrfs subvolume set-default "$top/@snapshots/5/snapshot" >/dev/null
+    boot_default_system
+    take_rollback_snapshot 6
+    roll_back_to 6
+    check "the hook marks the root that snapper made" holds_text @snapshots/7/info.xml '<value>@snapshots/5/snapshot</value>'
+    check "a marked snapshot that the hook did not make is refused" is_listed @snapshots/5/snapshot marked 'keep: the hook did not make it'
+    roots_output prune --keep 0
+    check "a marked snapshot that the hook did not make is not deleted" exists @snapshots/5/snapshot
+}
+
 the_default_is_never_listed() {
     install_two_rollbacks
     check "the default root is not listed" is_not_listed "$(default_root)"
@@ -285,6 +302,7 @@ a_read_only_root_stays
 a_root_with_a_foreign_nested_subvolume_stays
 a_recreated_at_is_not_the_replaced_root
 snapshots_of_other_origin_stay
+a_snapshot_that_snapper_made_stays
 the_default_is_never_listed
 a_failed_marker_does_not_stop_the_rollback
 

@@ -14,13 +14,14 @@
 # to CROWNOS_LINK_CHECK_OUTPUT (default target/link-check) as report.md and
 # report.json. CROWNOS_REPOSITORY_URL replaces https://repo.crownos.org.
 #
-# Exit status: 0 no breakage, 1 breakage found, 2 the check could not run.
+# Exit status: 0 no breakage, 1 breakage found, 2 the check could not run for
+# any other reason, including an unexpected error.
 #
-# The check does not follow RUNPATH: a library that a CrownOS package ships
-# counts for every package of the same release. It does not see libraries that
-# a program loads with dlopen.
+# A soname counts as provided when a file of that name is in usr/lib or in a
+# RUNPATH directory of the file that needs it. The check does not see libraries
+# that a program loads with dlopen.
 
-set -euo pipefail
+set -Eeuo pipefail
 shopt -s nullglob
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -37,6 +38,8 @@ infrastructure_error() {
     printf 'error: %s\n' "$*" >&2
     exit 2
 }
+die() { infrastructure_error "$@"; }
+trap 'exit 2' ERR
 
 require_tools bsdtar curl gpg gpgv jq pacman python3 readelf
 work=$(mktemp -d)
@@ -62,6 +65,7 @@ fetch() {
 
 http_status() { curl --silent --location --head --output /dev/null --write-out '%{http_code}' "$1" || true; }
 
+# shellcheck disable=SC2329
 pacman_as_root() {
     if ((EUID == 0)); then pacman "$@"; else fakeroot -- pacman "$@"; fi
 }
@@ -134,6 +138,7 @@ prepare_release_database() {
     cp -- "$crownos_database" "$database/sync/crownos.files"
 }
 
+# Prints "package elf soname runpath" for each NEEDED entry of each ELF file.
 needed_libraries() {
     local package_directory package file
     for package_directory in "$1"/*/; do
@@ -142,9 +147,43 @@ needed_libraries() {
         while IFS= read -r -d '' file; do
             readelf -dW -- "$file" 2>/dev/null |
                 awk -v package="$package" -v elf="/${file#"$package_directory"}" '
-                    /\(NEEDED\)/ { match($0, /\[[^]]*\]/); printf "%s\t%s\t%s\n", package, elf, substr($0, RSTART + 1, RLENGTH - 2) }' || true
+                    function bracketed() { match($0, /\[[^]]*\]/); return substr($0, RSTART + 1, RLENGTH - 2) }
+                    /\(NEEDED\)/ { needed[++count] = bracketed() }
+                    /\((RUNPATH|RPATH)\)/ { runpath = bracketed() }
+                    END { for (i = 1; i <= count; i++) printf "%s\t%s\t%s\t%s\n", package, elf, needed[i], runpath }' || true
         done < <(find "$package_directory" -type f \( -perm /111 -o -name '*.so' -o -name '*.so.*' \) -print0)
     done
+}
+
+# Reads the paths that the packages provide, then the rows of needed_libraries,
+# and prints the rows whose soname is in no directory that the loader searches.
+# That is usr/lib and the RUNPATH of the file, with $ORIGIN written out.
+unresolved_libraries() {
+    awk -F'\t' '
+        function normalize(path,   count, parts, i, kept, result) {
+            count = split(path, parts, "/")
+            for (i = 1; i <= count; i++) {
+                if (parts[i] == "" || parts[i] == ".") continue
+                if (parts[i] == "..") { if (kept > 0) kept--; continue }
+                stack[++kept] = parts[i]
+            }
+            for (i = 1; i <= kept; i++) result = result (i > 1 ? "/" : "") stack[i]
+            if (result ~ /^(lib|lib64|usr\/lib64)(\/|$)/) sub(/^(lib|lib64|usr\/lib64)/, "usr/lib", result)
+            return result
+        }
+        NR == FNR { have[$1] = 1; next }
+        {
+            origin = $2
+            sub(/\/[^\/]*$/, "", origin)
+            directories = split("usr/lib:" $4, runpath, ":")
+            found = 0
+            for (i = 1; i <= directories && !found; i++) {
+                directory = runpath[i]
+                gsub(/\$ORIGIN|\$\{ORIGIN\}/, origin, directory)
+                if (have[normalize(directory) "/" $3]) found = 1
+            }
+            if (!found) print
+        }' "$1" "$2"
 }
 
 # $@ is the pacman command line of the release.
@@ -159,7 +198,7 @@ now_provided_by() {
 check_release() {
     local release=$1 microarch=$2 seeds=$3 server=$4 signature_level=$5 crownos_database=$6
     local database=$work/database-$release extract=$work/extract-$release resolved=$work/resolved-$release.txt
-    local repository name version architecture file targets third_party package elf soname
+    local repository name version architecture file targets third_party package elf soname package_directory
     prepare_release_database "$database" "$crownos_database"
     installed_pacman_conf "$microarch" "$server" "$signature_level" >"$work/$release.conf"
     local pacman_command=(pacman --config "$work/$release.conf" --dbpath "$database" --cachedir "$cache" --gpgdir "$gpg_directory" --noconfirm)
@@ -170,12 +209,9 @@ check_release() {
         return
     fi
 
-    local crownos_names=$work/crownos-names.txt
-    "${pacman_command[@]}" -Sl crownos | awk '{ print $2 }' >"$crownos_names"
     while read -r name repository; do
         record_finding "$release" "$microarch" "$name" - "shadowed by the $repository repository" -
-    done < <(awk 'NR == FNR { ours[$1] = 1; next } ($2 in ours) && $1 != "crownos" { print $2, $1 }' "$crownos_names" "$resolved")
-
+    done < <("${pacman_command[@]}" -Sl | awk '$1 == "crownos" { ours[$2] = 1; next } { others[$2] = $1 } END { for (name in ours) if (name in others) print name, others[name] }')
     mapfile -t targets < <(awk '$1 == "crownos" && $4 != "any" { print $1 "/" $2 }' "$resolved")
     ((${#targets[@]} == 0)) || retry pacman_as_root "${pacman_command[@]}" -Sw -dd "${targets[@]}" >/dev/null ||
         infrastructure_error "cannot download the CrownOS packages of $release"
@@ -190,14 +226,16 @@ check_release() {
 
     mapfile -t third_party < <(awk '$1 != "crownos" { print $1 "/" $2 }' "$resolved")
     {
-        "${pacman_command[@]}" -Fl "${third_party[@]}" | awk '$2 ~ /\.so(\.|$)/ { n = split($2, parts, "/"); print parts[n] }'
-        find "$extract" -name '*.so' -printf '%f\n' -o -name '*.so.*' -printf '%f\n'
+        "${pacman_command[@]}" -Fl "${third_party[@]}" | awk '$2 ~ /\.so(\.|$)/ { print $2 }'
+        for package_directory in "$extract"/*/; do
+            (cd -- "$package_directory" && find . \( -type f -o -type l \) -printf '%P\n')
+        done
     } | sort -u >"$work/provided.txt"
     needed_libraries "$extract" >"$work/needed.tsv"
 
-    while IFS=$'\t' read -r package elf soname; do
+    while IFS=$'\t' read -r package elf soname _; do
         record_finding "$release" "$microarch" "$package" "$elf" "$soname" "$(now_provided_by "$soname" "${pacman_command[@]}")"
-    done < <(awk -F'\t' 'NR == FNR { have[$1] = 1; next } !($3 in have)' "$work/provided.txt" "$work/needed.tsv")
+    done < <(unresolved_libraries "$work/provided.txt" "$work/needed.tsv")
     rm -rf -- "$extract"
 }
 
@@ -225,6 +263,7 @@ check_chain() {
     fetch "$repository_url/stable/manifest.toml" "$directory/manifest.toml"
     fetch "$repository_url/stable/manifest.toml.sig" "$directory/manifest.toml.sig"
     verify_signature "$directory/manifest.toml"
+    check_published stable "$microarch"
     while read -r release; do
         case $(http_status "$repository_url/v$release/manifest.toml") in
             200)
@@ -276,23 +315,28 @@ write_reports() {
 }
 
 usage='usage: link-check.sh chain MICROARCH | channel CHANNEL MICROARCH | repo DIR MICROARCH'
-command=${1:?$usage}
-shift
+command=${1:-}
+shift || die "$usage"
 trust_crownos_key
 case $command in
     chain)
-        snapshot_third_party_databases "${1:?$usage}"
+        (($# == 1)) || die "$usage"
+        snapshot_third_party_databases "$1"
         check_chain "$1"
         ;;
     channel)
-        snapshot_third_party_databases "${2:?$usage}"
-        check_published "${1:?$usage}" "$2"
+        (($# == 2)) || die "$usage"
+        snapshot_third_party_databases "$2"
+        check_published "$1" "$2"
         ;;
     repo)
-        snapshot_third_party_databases "${2:?$usage}"
-        check_repository_directory "${1:?$usage}" "$2"
+        (($# == 2)) || die "$usage"
+        snapshot_third_party_databases "$2"
+        check_repository_directory "$1" "$2"
         ;;
     *) die "$usage" ;;
 esac
 write_reports
-[[ $(jq length "$output/report.json") == 0 ]]
+status=0
+[[ $(jq length "$output/report.json") == 0 ]] || status=1
+exit "$status"

@@ -165,7 +165,7 @@ a dependency that pacman cannot resolve.
 |---|---|
 | `link-check.sh repo DIR MICROARCH` | the unsigned repository that `manifest.sh resolve` made; `release.yml` runs it for `generic` |
 | `link-check.sh channel CHANNEL MICROARCH` | a published channel: `testing`, `stable` or a tag such as `v0.3.0` |
-| `link-check.sh chain MICROARCH` | `stable` and each release in its manifest that has a published `repo-v<version>` |
+| `link-check.sh chain MICROARCH` | `stable`, and each release in its manifest that has a published `repo-v<version>` |
 
 Exit status 0 is a pass, 1 is a breakage and 2 means the check could not run.
 In `chain` mode, a release older than the oldest published repository is
@@ -191,9 +191,12 @@ To fix a breakage:
 4. Tag a point release of the ISO. Systems that already run the broken release
    update to the point release.
 
-The check does not follow `RUNPATH`: a library that a CrownOS package ships
-counts for every package of the release. It does not see a library that a
-program loads with `dlopen`.
+A soname counts as provided when a file of that name is in `usr/lib` or in a
+`RUNPATH` directory of the file that needs it (`$ORIGIN` is written out). The
+check does not see a library that a program loads with `dlopen`. It reads the
+signature of each manifest and database with the CrownOS key. It does not check
+the signatures of the Arch and CachyOS databases, because it installs nothing
+from them.
 
 ## components.toml
 
