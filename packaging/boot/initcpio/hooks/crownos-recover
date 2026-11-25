@@ -59,13 +59,28 @@ crownos_already_recovered_from() {
         "$crownos_top/${crownos_default%/snapshot}/info.xml" 2>/dev/null
 }
 
+crownos_valid_root_path() {
+    case $1 in
+    @) return 0 ;;
+    @snapshots/*/snapshot)
+        crownos_digits=${1#@snapshots/}
+        crownos_digits=${crownos_digits%/snapshot}
+        case $crownos_digits in
+        '' | *[!0-9]*) return 1 ;;
+        esac
+        ;;
+    *) return 1 ;;
+    esac
+}
+
 crownos_userdata() {
     [ -n "$2" ] || return 0
     printf '  <userdata>\n    <key>%s</key>\n    <value>%s</value>\n  </userdata>\n' "$1" "$2"
 }
 
 # $3 and $4 are the root that the copy replaces and its UUID. They are empty
-# when the hook could not read them: the marker is best effort.
+# when the hook could not read them or they look wrong: the marker is best effort,
+# and a root without a marker is still found from the description.
 crownos_write_info() {
     {
         printf '<?xml version="1.0"?>\n<snapshot>\n  <type>single</type>\n  <num>%s</num>\n' "$1"
@@ -106,6 +121,13 @@ crownos_recover() {
 
     crownos_replaced=$(crownos_default_path)
     crownos_replaced_uuid=$(crownos_subvolume_uuid "$crownos_replaced")
+    case $crownos_replaced_uuid in
+    *[!0-9a-fA-F-]*) crownos_replaced_uuid='' ;;
+    esac
+    if [ -z "$crownos_replaced_uuid" ] || ! crownos_valid_root_path "$crownos_replaced"; then
+        crownos_replaced=''
+        crownos_replaced_uuid=''
+    fi
     crownos_copy=$(crownos_next_number)
     mkdir -p "$crownos_top/@snapshots/$crownos_copy"
     if ! btrfs subvolume snapshot "$crownos_top/@snapshots/$crownos_snapshot/snapshot" \

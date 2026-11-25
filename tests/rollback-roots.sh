@@ -31,6 +31,8 @@ loop_device=''
 
 export CROWNOS_ROOTS_MOUNT=$work/roots
 export CROWNOS_ROLLBACK_CONF=$work/crownos-rollback.conf
+export CROWNOS_RUNNING_ROOT=$system
+export CROWNOS_ROOTS_LOCK=$work/roots.lock
 
 unmount_everything() {
     local target
@@ -85,7 +87,7 @@ fresh_filesystem() {
     mkfs.btrfs -q -f "$loop_device"
     mount -t btrfs -o subvolid=5 "$loop_device" "$top"
     local name
-    for name in @ @home @snapshots; do btrfs subvolume create "$top/$name" >/dev/null; done
+    for name in @ @home @snapshots @log @pkg @swap; do btrfs subvolume create "$top/$name" >/dev/null; done
     mkdir -p "$top/@/var/lib"
     btrfs subvolume create "$top/@/var/lib/machines" >/dev/null
     btrfs subvolume set-default "$top/@" >/dev/null
@@ -141,11 +143,33 @@ roll_back_to() {
     boot_default_system
 }
 
-roots_output() { PATH="$stubs:$PATH" "$roots_tool" "$@"; }
+roots_output() { PATH="${TOOL_PATH_PREFIX:-}$stubs:$PATH" "$roots_tool" "$@"; }
 
 exists() { [[ -d $top/$1 ]]; }
-is_listed() { roots_output list | grep -q "^$1"$'\t'"$2"$'\t'"$3"; }
-is_not_listed() { ! roots_output list | grep -q "^$1"$'\t'; }
+is_listed() {
+    local output
+    output=$(roots_output list) || return 1
+    grep -q "^$1"$'\t'"$2"$'\t'"$3" <<<"$output"
+}
+is_not_listed() {
+    local output
+    output=$(roots_output list) || return 1
+    ! grep -q "^$1"$'\t' <<<"$output"
+}
+tool_fails() { ! roots_output "$@" >/dev/null 2>&1; }
+tool_fails_with() {
+    local prefix=$1
+    shift
+    ! TOOL_PATH_PREFIX=$prefix roots_output "$@" >/dev/null 2>&1
+}
+
+# A directory with a copy of command $2 that fails when its arguments match the glob $3.
+failing_command() {
+    mkdir -p "$1"
+    printf '#!/usr/bin/env bash\n[[ "$*" == %s ]] && exit 1\nexec %s "$@"\n' "$3" "$(command -v "$2")" >"$1/$2"
+    chmod +x "$1/$2"
+}
+
 holds_text() { grep -qF -- "$2" "$top/$1"; }
 
 install_two_rollbacks() {
@@ -261,6 +285,115 @@ snapshots_of_other_origin_stay() {
     check "the snapshot of the boot entry is not deleted" exists @snapshots/2/snapshot
 }
 
+the_newest_root_is_kept_when_the_older_marker_is_missing() {
+    install_two_rollbacks
+    sed -i '/<userdata>/,/<\/userdata>/d' "$top/@snapshots/4/info.xml"
+    roots_output prune --keep 1
+    check "keep 1 keeps the newest root when its replacer has no marker" exists @snapshots/2/snapshot
+    check "keep 1 deletes the older root" test ! -e "$top/@"
+}
+
+an_unreadable_mount_list_deletes_nothing() {
+    install_two_rollbacks
+    failing_command "$work/findmnt-fails" findmnt '*'
+    check "a failing findmnt stops prune" tool_fails_with "$work/findmnt-fails:" prune --keep 0
+    check "a failing findmnt deletes nothing" exists @
+    mkdir -p "$work/findmnt-empty"
+    printf '#!/bin/sh\nexit 0\n' >"$work/findmnt-empty/findmnt"
+    chmod +x "$work/findmnt-empty/findmnt"
+    check "an empty findmnt answer stops prune" tool_fails_with "$work/findmnt-empty:" prune --keep 0
+    check "an empty findmnt answer deletes nothing" exists @
+    check "the running root is still there" exists @snapshots/4/snapshot
+}
+
+a_top_level_default_stops_the_tool() {
+    install_two_rollbacks
+    btrfs subvolume set-default 5 "$top" >/dev/null
+    check "list fails when the default is the top level" tool_fails list
+    check "prune fails when the default is the top level" tool_fails prune --keep 0
+    check "nothing is deleted" exists @
+}
+
+a_default_set_back_to_a_marked_root_stays() {
+    install_two_rollbacks
+    btrfs subvolume set-default "$top/@" >/dev/null
+    boot_default_system
+    check "the new default is not listed" is_not_listed @
+    roots_output prune --keep 0
+    check "the new default is not deleted" exists @
+}
+
+a_description_with_more_words_is_not_the_hook() {
+    install_two_rollbacks
+    mkdir -p "$top/@snapshots/9"
+    btrfs subvolume snapshot "$top/@home" "$top/@snapshots/9/snapshot" >/dev/null
+    printf '<snapshot><num>9</num><description>Recovered from snapshot 1 by hand</description></snapshot>\n' >"$top/@snapshots/9/info.xml"
+    check "a user description is not listed" is_not_listed @snapshots/9/snapshot
+    roots_output prune --keep 0
+    check "a user snapshot is not deleted" exists @snapshots/9/snapshot
+}
+
+a_failed_nested_listing_refuses_the_root() {
+    install_two_rollbacks
+    failing_command "$work/list-fails" btrfs 'subvolume list*'
+    check "a failing nested listing refuses the root" grep -q 'cannot be listed' <(TOOL_PATH_PREFIX="$work/list-fails:" roots_output list)
+    TOOL_PATH_PREFIX="$work/list-fails:" roots_output prune --keep 0 || true
+    check "a failing nested listing deletes nothing" exists @
+}
+
+a_second_run_waits_for_the_lock() {
+    install_two_rollbacks
+    local status=0
+    (
+        exec 8>"$CROWNOS_ROOTS_LOCK"
+        flock 8
+        timeout 3 "$roots_tool" list >/dev/null 2>&1
+    ) || status=$?
+    check "the tool waits while another run holds the lock" [ "$status" -eq 124 ]
+    check "the tool runs when the lock is free" roots_output list
+}
+
+crafted_markers_do_not_reach_other_subvolumes() {
+    install_two_rollbacks
+    local home_uuid
+    home_uuid=$(uuid_of @home)
+    printf '<snapshot><num>4</num><description>Recovered from snapshot 3</description><userdata><key>crownos-replaced</key><value>@home</value></userdata><userdata><key>crownos-replaced-uuid</key><value>%s</value></userdata></snapshot>\n' "$home_uuid" >"$top/@snapshots/4/info.xml"
+    mkdir -p "$top/@snapshots/9"
+    printf '<snapshot><num>9</num><description>x</description><userdata><key>crownos-replaced</key><value>@snapshots/../../@home</value></userdata><userdata><key>crownos-replaced-uuid</key><value>%s</value></userdata></snapshot>\n' "$home_uuid" >"$top/@snapshots/9/info.xml"
+    check "@home is not listed through a marker" is_not_listed @home
+    roots_output prune --keep 0
+    check "@home survives a crafted marker" exists @home
+    check "@log survives" exists @log
+    check "@pkg survives" exists @pkg
+    check "@swap survives" exists @swap
+}
+
+a_failed_snapper_keeps_the_root() {
+    install_two_rollbacks
+    mkdir -p "$work/snapper-fails"
+    printf '#!/bin/sh\nexit 1\n' >"$work/snapper-fails/snapper"
+    chmod +x "$work/snapper-fails/snapper"
+    check "a failing snapper makes prune fail" tool_fails_with "$work/snapper-fails:" prune --keep 0
+    check "a failing snapper leaves the copy" exists @snapshots/2/snapshot
+}
+
+a_root_above_a_mount_stays() {
+    install_two_rollbacks
+    mkdir "$work/extra"
+    mount -t btrfs -o subvol=@/var/lib/machines "$loop_device" "$work/extra"
+    check "a root above a mount is refused" is_listed @ marked 'keep: it is mounted or holds a mounted subvolume'
+    roots_output prune --keep 0
+    check "a root above a mount is not deleted" exists @
+    umount "$work/extra"
+}
+
+a_non_empty_machines_subvolume_stays_on_prune() {
+    install_two_rollbacks
+    echo data >"$top/@/var/lib/machines/image"
+    roots_output prune --keep 0
+    check "prune keeps a root whose machines subvolume holds data" exists @
+}
+
 a_snapshot_that_snapper_made_stays() {
     fresh_filesystem
     boot_default_system
@@ -272,6 +405,7 @@ a_snapshot_that_snapper_made_stays() {
     boot_default_system
     take_rollback_snapshot 6
     roll_back_to 6
+    check "the root that snapper replaced is not listed as an unmarked @" is_not_listed @
     check "the hook marks the root that snapper made" holds_text @snapshots/7/info.xml '<value>@snapshots/5/snapshot</value>'
     check "a marked snapshot that the hook did not make is refused" is_listed @snapshots/5/snapshot marked 'keep: the hook did not make it'
     roots_output prune --keep 0
@@ -302,6 +436,17 @@ a_read_only_root_stays
 a_root_with_a_foreign_nested_subvolume_stays
 a_recreated_at_is_not_the_replaced_root
 snapshots_of_other_origin_stay
+the_newest_root_is_kept_when_the_older_marker_is_missing
+an_unreadable_mount_list_deletes_nothing
+a_top_level_default_stops_the_tool
+a_default_set_back_to_a_marked_root_stays
+a_description_with_more_words_is_not_the_hook
+a_failed_nested_listing_refuses_the_root
+a_second_run_waits_for_the_lock
+crafted_markers_do_not_reach_other_subvolumes
+a_failed_snapper_keeps_the_root
+a_root_above_a_mount_stays
+a_non_empty_machines_subvolume_stays_on_prune
 a_snapshot_that_snapper_made_stays
 the_default_is_never_listed
 a_failed_marker_does_not_stop_the_rollback
