@@ -1,0 +1,10 @@
+[Unit]
+Description=CrownOS polkit authentication agent
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=/usr/bin/crownos-polkit-agent
+
+[Service]
+ExecStart=/usr/bin/crownos-polkit-agent
+Restart=on-failure
+RestartSec=2

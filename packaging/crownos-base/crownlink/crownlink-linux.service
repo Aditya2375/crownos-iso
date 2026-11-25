@@ -1,0 +1,11 @@
+[Unit]
+Description=CrownLink for Linux
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=/usr/bin/crownlink-linux
+ConditionPathExists=!/run/archiso
+
+[Service]
+ExecStart=/usr/bin/crownlink-linux
+Restart=on-failure
+RestartSec=2

@@ -88,6 +88,26 @@ has the layers, so the reduced files still give the same values.
 `scripts/gate.sh` refuses the file in a release whose previous release has no
 default layers.
 
+## Session units
+
+The compositor starts `crownos-session.target` when it owns the session bus.
+The theme engine, the polkit agent and `crownlink-linux` are user units in
+`crownos-base`, linked in `graphical-session.target.wants`. They stop when the
+session stops. `session/crownos-desktop` stops the targets and unsets
+`WAYLAND_DISPLAY` and `DISPLAY` after each compositor exit.
+
+The first release with these units needs `restart = "reboot"`. The running
+compositor of the old release does not start the target, and the old
+`session_startup` list started the theme engine and the polkit agent.
+
+Each unit that the user enabled under `graphical-session.target` (for example
+`hypridle`) now starts in the CrownOS session. Write this in the release notes.
+
+To stop a program that the compositor starts, add its name to
+`disabled_session_startup` in `~/.config/crownos/compositor.ron`. The name
+must be the exact first word of the entry. This key does not work for units.
+To stop a unit, run `systemctl --user mask <unit>`.
+
 ## notes.md
 
 `scripts/notes.sh` puts this file first. Then it adds the release notes of
