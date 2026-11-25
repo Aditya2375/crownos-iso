@@ -132,6 +132,22 @@ computer starts and choose "Rollback to CrownOS <from>". The initramfs hook
 `crownos-recover-finish.service` copies the kept kernel pair back
 (`crownos-esp-kernel restore`).
 
+A rollback leaves the root that it replaced as a btrfs subvolume: `@` after the
+first rollback, `@snapshots/<N>/snapshot` after later ones. The hook writes the
+path and the UUID of the replaced root into the `info.xml` of the new copy
+(snapper userdata `crownos-replaced`, `crownos-replaced-uuid`, and
+`crownos-recovered-from`). `crownos-replaced-roots list` shows the replaced
+roots and `crownos-replaced-roots prune --keep N` deletes all but the newest N.
+`crownos-recover-finish.service` runs it with `--keep 1`, and `crownos-updated`
+runs it with `--keep 0` before the next update. It never deletes the default
+subvolume, a mounted subvolume or one that holds a mounted subvolume, a
+read-only subvolume, a rollback snapshot or the snapshot that the boot entry
+names, a snapshot that the hook did not make, or a root with nested subvolumes
+other than an empty `var/lib/machines` or `var/lib/portables`. A root from a
+rollback that had no marker is found when snapper describes it as "Recovered
+from snapshot". `tests/rollback-roots.sh` tests this on a loop btrfs image; the
+`rollback-roots` job of `ci.yml` runs it.
+
 ## Link check
 
 A package declares plain dependencies (`depend = ffmpeg`). Pacman does not know

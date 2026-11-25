@@ -8,7 +8,8 @@
 #
 # Each rollback leaves the root it replaces behind as an ordinary subvolume:
 # @ after the first, @snapshots/<M>/snapshot after later ones. snapper never
-# deletes them, because they carry no cleanup algorithm.
+# deletes them, because they carry no cleanup algorithm. The info.xml of the
+# copy names the replaced root, so crownos-replaced-roots can delete it later.
 
 crownos_top=/crownos-top
 
@@ -39,8 +40,17 @@ crownos_next_number() {
     printf '%s\n' "$((crownos_highest + 1))"
 }
 
+crownos_default_path() {
+    btrfs subvolume get-default "$crownos_top" | sed -n 's/.* path //p'
+}
+
+crownos_subvolume_uuid() {
+    [ -n "$1" ] || return 0
+    btrfs subvolume show "$crownos_top/$1" 2>/dev/null | sed -n 's/^[[:space:]]*UUID:[[:space:]]*//p'
+}
+
 crownos_already_recovered_from() {
-    crownos_default=$(btrfs subvolume get-default "$crownos_top" | sed -n 's/.* path //p')
+    crownos_default=$(crownos_default_path)
     case $crownos_default in
     @snapshots/*/snapshot) ;;
     *) return 1 ;;
@@ -49,16 +59,23 @@ crownos_already_recovered_from() {
         "$crownos_top/${crownos_default%/snapshot}/info.xml" 2>/dev/null
 }
 
+crownos_userdata() {
+    [ -n "$2" ] || return 0
+    printf '  <userdata>\n    <key>%s</key>\n    <value>%s</value>\n  </userdata>\n' "$1" "$2"
+}
+
+# $3 and $4 are the root that the copy replaces and its UUID. They are empty
+# when the hook could not read them: the marker is best effort.
 crownos_write_info() {
-    cat >"$crownos_top/@snapshots/$1/info.xml" <<INFO
-<?xml version="1.0"?>
-<snapshot>
-  <type>single</type>
-  <num>$1</num>
-  <date>$(date -u '+%Y-%m-%d %H:%M:%S')</date>
-  <description>Recovered from snapshot $2</description>
-</snapshot>
-INFO
+    {
+        printf '<?xml version="1.0"?>\n<snapshot>\n  <type>single</type>\n  <num>%s</num>\n' "$1"
+        printf '  <date>%s</date>\n' "$(date -u '+%Y-%m-%d %H:%M:%S')"
+        printf '  <description>Recovered from snapshot %s</description>\n' "$2"
+        crownos_userdata crownos-recovered-from "$2"
+        crownos_userdata crownos-replaced "$3"
+        crownos_userdata crownos-replaced-uuid "$4"
+        printf '</snapshot>\n'
+    } >"$crownos_top/@snapshots/$1/info.xml"
 }
 
 crownos_recover() {
@@ -87,6 +104,8 @@ crownos_recover() {
         return
     fi
 
+    crownos_replaced=$(crownos_default_path)
+    crownos_replaced_uuid=$(crownos_subvolume_uuid "$crownos_replaced")
     crownos_copy=$(crownos_next_number)
     mkdir -p "$crownos_top/@snapshots/$crownos_copy"
     if ! btrfs subvolume snapshot "$crownos_top/@snapshots/$crownos_snapshot/snapshot" \
@@ -95,7 +114,7 @@ crownos_recover() {
         crownos_bail "could not copy snapshot $crownos_snapshot"
         return
     fi
-    if ! crownos_write_info "$crownos_copy" "$crownos_snapshot" ||
+    if ! crownos_write_info "$crownos_copy" "$crownos_snapshot" "$crownos_replaced" "$crownos_replaced_uuid" ||
         ! btrfs subvolume set-default "$crownos_top/@snapshots/$crownos_copy/snapshot"; then
         btrfs subvolume delete "$crownos_top/@snapshots/$crownos_copy/snapshot"
         rm -rf "${crownos_top:?}/@snapshots/$crownos_copy"

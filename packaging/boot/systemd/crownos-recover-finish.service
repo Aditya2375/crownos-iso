@@ -7,6 +7,7 @@ RequiresMountsFor=/efi
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/crownos-esp-kernel restore
+ExecStart=-/usr/bin/crownos-replaced-roots prune --keep 1
 
 [Install]
 WantedBy=multi-user.target
