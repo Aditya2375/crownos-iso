@@ -108,6 +108,17 @@ jobs:
         run: as-builder just check
       - name: Resolve the manifest
         run: as-builder scripts/manifest.sh resolve target/repo --icon-theme "$GITHUB_WORKSPACE/crownos-icon-theme" --siblings "$GITHUB_WORKSPACE/siblings"
+      # Exit status 2 means the check could not run, for example when a mirror
+      # is down; the daily link-check workflow runs it again.
+      - name: Link check
+        run: |
+          status=0
+          as-builder scripts/link-check.sh repo target/repo generic || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::The link check could not run."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
 
   resolve:
     if: github.event_name != 'pull_request'
@@ -145,6 +156,17 @@ jobs:
         run: as-builder scripts/gate.sh
       - name: Resolve the manifest
         run: as-builder scripts/manifest.sh resolve target/repo --icon-theme "$GITHUB_WORKSPACE/crownos-icon-theme" --siblings "$GITHUB_WORKSPACE/siblings"
+      # Exit status 2 means the check could not run, for example when a mirror
+      # is down; the daily link-check workflow runs it again.
+      - name: Link check
+        run: |
+          status=0
+          as-builder scripts/link-check.sh repo target/repo generic || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::The link check could not run."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
       # Always, also when HEAD is tagged: testing then carries X.Y.Z. If the tag
       # reached GitHub after this checkout, testing holds the .rN.g<sha> form
       # until the workflow runs on main again.

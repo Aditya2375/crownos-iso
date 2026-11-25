@@ -132,6 +132,53 @@ computer starts and choose "Rollback to CrownOS <from>". The initramfs hook
 `crownos-recover-finish.service` copies the kept kernel pair back
 (`crownos-esp-kernel restore`).
 
+## Link check
+
+A package declares plain dependencies (`depend = ffmpeg`). Pacman does not know
+which sonames a program needs, so a new `ffmpeg` can remove a library that a
+CrownOS program loads at start. `scripts/link-check.sh` finds this before a user
+does. For each release it takes the CrownOS packages of the release and the
+packages that pacman resolves for them from the current Arch and CachyOS
+databases, with the repository order of an installed system for the CPU target
+(`generic`, `v3` or `znver4`, as in `crownos-installer`). It reads the `NEEDED`
+entries of each ELF file with `readelf` and reports each soname that no package
+provides. It also reports a CrownOS package that another repository shadows and
+a dependency that pacman cannot resolve.
+
+| Command | Checks |
+|---|---|
+| `link-check.sh repo DIR MICROARCH` | the unsigned repository that `manifest.sh resolve` made; `release.yml` runs it for `generic` |
+| `link-check.sh channel CHANNEL MICROARCH` | a published channel: `testing`, `stable` or a tag such as `v0.3.0` |
+| `link-check.sh chain MICROARCH` | `stable` and each release in its manifest that has a published `repo-v<version>` |
+
+Exit status 0 is a pass, 1 is a breakage and 2 means the check could not run.
+In `chain` mode, a release older than the oldest published repository is
+skipped with a notice. A release after it that has no repository is a breakage.
+The reports are `report.md` and `report.json` in `target/link-check`. A row for
+`crownos-update`, `crownos-settings`, `crownpositor` or `crownos-base`, or a row
+that is not about one file, is `chain-blocking`: an installed system cannot
+update through it. Other rows are `degraded`.
+
+The workflow `link-check.yml` runs the `testing` and `chain` checks each day for
+all three targets and opens one GitHub issue with the label `link-check`. It
+adds a comment when the report changes and closes the issue when the report is
+clean. It runs only in Crown-OS/crownos-iso.
+
+To fix a breakage:
+
+1. Find the component that needs the missing soname. The report names the
+   package and the file.
+2. Rebuild the component against the current libraries. Tag a patch release of
+   the component (for example `v0.5.1`) and pin it with `just pin`.
+3. Merge the pin in a pull request. The `repo` check of that pull request must
+   pass.
+4. Tag a point release of the ISO. Systems that already run the broken release
+   update to the point release.
+
+The check does not follow `RUNPATH`: a library that a CrownOS package ships
+counts for every package of the release. It does not see a library that a
+program loads with `dlopen`.
+
 ## components.toml
 
 ```toml
@@ -185,6 +232,7 @@ comments are not kept.
 | `manifest.sh resolve DIR [--icon-theme CHECKOUT] [--siblings DIR]` | downloads, verifies and builds every package into DIR, indexed unsigned; the siblings directory holds the `crownos-plugins` and `crownos-config` checkouts that `crownos-agent-skills` reads (CI checks them out under `siblings/`) |
 | `manifest.sh published CHANNEL DIR [PACKAGE...]` | prints the published manifest for DIR; each PACKAGE is an extra system package in DIR |
 | `pin.sh` | the only writer of `components.toml` |
+| `link-check.sh chain\|channel\|repo` | finds CrownOS programs whose shared libraries are not provided (Link check) |
 | `gate.sh` | fails if a pinned repository's default branch is ahead of its tag; on a tag, also checks `releases/<version>/` |
 | `notes.sh VERSION` | prints the release notes of VERSION |
 | `publish.sh testing DIR` | signs DIR and uploads it as `repo-testing` |
