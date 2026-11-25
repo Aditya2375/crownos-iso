@@ -101,7 +101,9 @@ mount_top_level() {
 }
 
 # The place of a root in the chain of rollbacks: @ is first, a copy comes at its
-# own number. A rollback makes the next copy, so a higher place is newer.
+# own number. A rollback makes the next copy, so a higher place is newer. The
+# root that the default copy replaced is the newest of all, also after the
+# default was set back by hand.
 chain_place() {
     if [[ $1 == @ ]]; then echo -1; else snapshot_number "$1"; fi
 }
@@ -111,7 +113,7 @@ chain_place() {
 # must be the UUID of the root. A marker with a path and no UUID, or with the
 # wrong UUID, still claims the path: that root is not listed as unmarked.
 list_candidates() {
-    local directory number named uuid claimed=' ' entries=() default_marker
+    local directory number named uuid claimed=' ' entries=() default_marker=''
     for directory in "$mount_point"/@snapshots/*/; do
         directory=${directory%/}
         number=${directory##*/}
@@ -140,7 +142,10 @@ list_candidates() {
     fi
     ((${#entries[@]} == 0)) && return 0
     printf '%s\n' "${entries[@]}" |
-        awk -F'\t' -v current="$default_path" '$2 != current && !seen[$2]++' |
+        awk -F'\t' -v OFS='\t' -v current="$default_path" -v newest="$default_marker" '
+            $2 == current || seen[$2]++ { next }
+            $2 == newest { $1 = 2147483647 }
+            { print }' |
         sort -t$'\t' -k1,1nr
 }
 

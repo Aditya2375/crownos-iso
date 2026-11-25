@@ -394,6 +394,17 @@ a_non_empty_machines_subvolume_stays_on_prune() {
     check "prune keeps a root whose machines subvolume holds data" exists @
 }
 
+the_root_just_replaced_is_newest_after_a_manual_default_reset() {
+    install_two_rollbacks
+    btrfs subvolume set-default "$top/@snapshots/2/snapshot" >/dev/null
+    boot_default_system
+    take_rollback_snapshot 5
+    roll_back_to 5
+    check "the third rollback makes copy 6 the default" [ "$(default_root)" = @snapshots/6/snapshot ]
+    roots_output prune --keep 1
+    check "keep 1 keeps the root that the last rollback replaced" exists @snapshots/2/snapshot
+}
+
 a_snapshot_that_snapper_made_stays() {
     fresh_filesystem
     boot_default_system
@@ -447,6 +458,7 @@ crafted_markers_do_not_reach_other_subvolumes
 a_failed_snapper_keeps_the_root
 a_root_above_a_mount_stays
 a_non_empty_machines_subvolume_stays_on_prune
+the_root_just_replaced_is_newest_after_a_manual_default_reset
 a_snapshot_that_snapper_made_stays
 the_default_is_never_listed
 a_failed_marker_does_not_stop_the_rollback

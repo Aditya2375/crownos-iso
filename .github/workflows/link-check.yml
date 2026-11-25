@@ -37,7 +37,8 @@ jobs:
         with:
           fetch-depth: 0
       # Exit status 1 is a finding, which the summary job reports. Status 2
-      # means the check could not run, which fails the job.
+      # means a mirror or an HTTP request failed, and status 3 means another
+      # error. Both mean the check could not run, and both fail the job.
       - name: Check testing
         env:
           CROWNOS_LINK_CHECK_OUTPUT: ${{ github.workspace }}/target/link-check/testing
