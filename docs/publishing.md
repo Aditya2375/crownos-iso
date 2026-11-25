@@ -167,7 +167,8 @@ a dependency that pacman cannot resolve.
 | `link-check.sh channel CHANNEL MICROARCH` | a published channel: `testing`, `stable` or a tag such as `v0.3.0` |
 | `link-check.sh chain MICROARCH` | `stable`, and each release in its manifest that has a published `repo-v<version>` |
 
-Exit status 0 is a pass, 1 is a breakage and 2 means the check could not run.
+Exit status 0 is a pass and 1 is a breakage. Status 2 means that a mirror or an
+HTTP request failed. Status 3 means another error, such as a missing tool.
 In `chain` mode, a release older than the oldest published repository is
 skipped with a notice. A release after it that has no repository is a breakage.
 The reports are `report.md` and `report.json` in `target/link-check`. A row for

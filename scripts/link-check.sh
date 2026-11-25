@@ -14,8 +14,9 @@
 # to CROWNOS_LINK_CHECK_OUTPUT (default target/link-check) as report.md and
 # report.json. CROWNOS_REPOSITORY_URL replaces https://repo.crownos.org.
 #
-# Exit status: 0 no breakage, 1 breakage found, 2 the check could not run for
-# any other reason, including an unexpected error.
+# Exit status: 0 no breakage, 1 breakage found, 2 a mirror or an HTTP request
+# failed, 3 any other error: a missing tool, a bad argument, an unexpected
+# failure.
 #
 # A soname counts as provided when a file of that name is in usr/lib or in a
 # RUNPATH directory of the file that needs it. The check does not see libraries
@@ -38,8 +39,11 @@ infrastructure_error() {
     printf 'error: %s\n' "$*" >&2
     exit 2
 }
-die() { infrastructure_error "$@"; }
-trap 'exit 2' ERR
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 3
+}
+trap 'exit 3' ERR
 
 require_tools bsdtar curl gpg gpgv jq pacman python3 readelf
 work=$(mktemp -d)
@@ -213,14 +217,14 @@ check_release() {
         record_finding "$release" "$microarch" "$name" - "shadowed by the $repository repository" -
     done < <("${pacman_command[@]}" -Sl | awk '$1 == "crownos" { ours[$2] = 1; next } { others[$2] = $1 } END { for (name in ours) if (name in others) print name, others[name] }')
     mapfile -t targets < <(awk '$1 == "crownos" && $4 != "any" { print $1 "/" $2 }' "$resolved")
-    ((${#targets[@]} == 0)) || retry pacman_as_root "${pacman_command[@]}" -Sw -dd "${targets[@]}" >/dev/null ||
+    ((${#targets[@]} == 0)) || retry pacman_as_root "${pacman_command[@]:1}" -Sw -dd "${targets[@]}" >/dev/null ||
         infrastructure_error "cannot download the CrownOS packages of $release"
     rm -rf -- "$extract"
     mkdir -p -- "$extract"
     while read -r repository name version architecture file; do
         [[ $repository == crownos && $architecture != any ]] || continue
         mkdir -- "$extract/$name"
-        bsdtar -xf "$cache/$file" -C "$extract/$name" || infrastructure_error "cannot unpack $file"
+        bsdtar -xf "$cache/$file" -C "$extract/$name" || die "cannot unpack $file"
     done <"$resolved"
     chmod -R u+rwX -- "$extract"
 

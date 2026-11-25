@@ -111,8 +111,11 @@ jobs:
           if [ -z "$issue" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --label link-check \
               --title "Link check: CrownOS packages do not link" --body-file "$body"
-          elif ! gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --comments --json body,comments \
-              --jq '[.body, (.comments[].body)] | .[]' | grep -qF "report-hash: $hash"; then
-            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+          else
+            history=$(gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --comments --json body,comments \
+              --jq '[.body, (.comments[].body)] | .[]')
+            if ! grep -qF "report-hash: $hash" <<<"$history"; then
+              gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+            fi
           fi
           [ "$complete" = true ] || { echo "::error::only ${#reports[@]} of 6 reports exist"; exit 1; }
