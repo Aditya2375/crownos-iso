@@ -100,6 +100,14 @@ The first release with these units needs `restart = "reboot"`. The running
 compositor of the old release does not start the target, and the old
 `session_startup` list started the theme engine and the polkit agent.
 
+The release must move the pins of `crownpositor`, `crownos-config`,
+`crownos-theme-engine` and `crownos-polkit-agent` together with this
+`crownos-base`. An old `crownpositor` never starts the target, so the polkit
+agent and the theme engine would not run.
+
+`crownos-base` owns `crownos-polkit-agent.service`. The copy in the `data/`
+folder of the component repository is being removed.
+
 Each unit that the user enabled under `graphical-session.target` (for example
 `hypridle`) now starts in the CrownOS session. Write this in the release notes.
 

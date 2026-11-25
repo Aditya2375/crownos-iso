@@ -9,11 +9,17 @@ export LIBSEAT_BACKEND=logind
 
 /usr/lib/crownos/refresh-shipped-dotfiles || true
 
+stop_session() {
+    timeout 10 systemctl --user stop crownos-session.target graphical-session.target graphical-session-pre.target || true
+    systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY || true
+}
+
+trap 'stop_session; exit 143' HUP TERM
+
 status=75
 while [ "$status" -eq 75 ]; do
     compositor "$@"
     status=$?
-    timeout 10 systemctl --user stop crownos-session.target graphical-session.target graphical-session-pre.target || true
-    systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY || true
+    stop_session
 done
 exit "$status"
