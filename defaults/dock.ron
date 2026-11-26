@@ -1,5 +1,6 @@
 (
     items: [
+        "/usr/share/applications/crownpad.desktop",
         "/usr/share/applications/kitty.desktop",
         "web-browser",
         "/usr/share/applications/crownos-files.desktop",

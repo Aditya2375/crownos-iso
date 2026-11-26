@@ -4,12 +4,16 @@
 (
     session_startup: [
         "crownpaper",
+        "crownos-home",
         "crownbar",
         "crowndock",
         "crownotify",
         "crownos-clipboard",
         "crownos-polkit-agent",
         "crownos-theme-engine watch",
+        "crownlauncher",
+        "crownpad",
+        "crownlink-linux",
     ],
     // Proton games are X11 windows and cannot ask to tear, so this rule asks
     // for them. Displays left unconfigured run VRR OnDemand: on while a game
