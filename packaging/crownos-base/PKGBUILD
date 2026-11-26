@@ -66,9 +66,11 @@ _package_theme() {
 }
 
 # crownos-desktop opens the desktop when a user signs in on tty1, and first
-# refreshes the dotfiles that an earlier release copied into the home.
+# refreshes the dotfiles that an earlier release copied into the home. The
+# compositor starts crownos-session.target, which starts graphical-session.target.
 _package_session() {
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/session/crownos-desktop"
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$startdir/session/crownos-session.target"
     install -Dm644 -t "$pkgdir/usr/share/fish/vendor_conf.d" "$startdir/session/crownos-desktop.fish"
     install -Dm755 -t "$pkgdir/usr/lib/crownos" "$startdir/session/refresh-shipped-dotfiles"
 }
