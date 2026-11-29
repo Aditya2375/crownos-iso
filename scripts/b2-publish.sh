@@ -8,6 +8,8 @@
 # The application key must be restricted to one bucket. The free plan stores
 # 10 GB, and the old release stays until the new one is uploaded, so the
 # script stops before the upload if both releases together do not fit.
+# The old release is deleted only after the download Worker's /latest links,
+# cached for 60 s in memory and 60 s over HTTP, can no longer point at it.
 
 set -euo pipefail
 
@@ -20,6 +22,7 @@ source "$root/scripts/lib.sh"
 require_tools curl jq sha1sum stat
 free_storage_bytes=10000000000
 max_attempts=3
+superseded_grace_seconds=150
 
 b2_api() {
     local call=$1 body=$2
@@ -77,6 +80,9 @@ for file; do
     file_id=$(upload "$file")
     kept_file_ids[$file_id]=1
 done
+
+printf 'waiting %ss for cached /latest links to expire\n' "$superseded_grace_seconds" >&2
+sleep "$superseded_grace_seconds"
 
 for version in "${old_versions[@]}"; do
     [[ -n $version ]] || continue

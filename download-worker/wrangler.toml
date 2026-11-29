@@ -4,6 +4,13 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 routes = [{ pattern = "download.crownos.org", custom_domain = true }]
 
+# Counts each ISO download in CrownOS Analytics. The test environment has no
+# binding, so its downloads are not counted.
+[[services]]
+binding = "DOWNLOAD_LEDGER"
+service = "crownos-analytics"
+entrypoint = "DownloadLedger"
+
 [env.test]
 name = "crownos-download-test"
 routes = [{ pattern = "download-test.crownos.org", custom_domain = true }]

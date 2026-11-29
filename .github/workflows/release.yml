@@ -250,6 +250,12 @@ jobs:
     needs: build
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    # b2-publish.sh deletes every file it did not upload, so tag runs publish
+    # one at a time or one could delete the ISO the other's SHA256SUMS names.
+    concurrency:
+      group: crownos-b2-publish
+      queue: max
+      cancel-in-progress: false
     env:
       SOURCEFORGE_PROJECT: crownos
     steps:

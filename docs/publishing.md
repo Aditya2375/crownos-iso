@@ -192,7 +192,7 @@ comments are not kept.
 | `gen-pkgbuilds.sh DIR OUT` | writes the crownos-source PKGBUILDs |
 | `export-key.sh KEY` | writes the public key into `packaging/crownos-keyring/` |
 | `build.sh [--repo DIR] [--installer CHECKOUT]` | builds the ISO from a resolved repository |
-| `b2-publish.sh FILE...` | uploads the files to the B2 bucket behind `download.crownos.org`, then deletes all other file versions in the bucket |
+| `b2-publish.sh FILE...` | uploads the files to the B2 bucket behind `download.crownos.org`, then, once cached `/latest` links have expired (150 s), deletes all other file versions in the bucket |
 
 `build.sh` reads the resolved repository with `SigLevel = Never`: its assets were
 checked against their pinned sha256 and its database was built locally, and a
@@ -333,6 +333,17 @@ pointer here while `packaging/crownos-keyring/crownos.gpg` is missing.
    - Make an application key with read and write access to `crownos-releases`
      only. Put its key ID and key into the secrets `CROWNOS_B2_KEY_ID` and
      `CROWNOS_B2_APPLICATION_KEY`.
+   - `/latest`, `/latest.sig` and `/latest.sha256` redirect (302) to the
+     files of the ISO that `SHA256SUMS` names, and `/latest.json` describes it
+     (name, size, sha256, published date and the three URLs) with
+     `Access-Control-Allow-Origin: *`. crownos.org links to these, so a release
+     never needs a website deploy. Both are cached for a minute.
+   - Each ISO download that starts at byte 0 is counted in CrownOS Analytics
+     through the `DOWNLOAD_LEDGER` service binding (the `DownloadLedger`
+     entrypoint of `crownos-analytics`), with the visitor's country and user
+     agent. Resumed downloads, later parts of a segmented download and `HEAD`
+     requests are not counted. Deploy `crownos-analytics` first: the binding
+     needs its entrypoint. `env.test` has no binding and counts nothing.
    - Make a read-only key for `crownos-releases` and deploy the Worker:
 
      ```sh
