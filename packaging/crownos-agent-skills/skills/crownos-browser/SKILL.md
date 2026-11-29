@@ -27,7 +27,9 @@ DevTools protocol over the pipe. Nothing listens on a TCP port.
 
 Tabs are windows. Their identifiers start with `browser:`, and the desktop tools work on them:
 
-- `open_url(url)` opens the URL in the agent browser and returns the tab as a window.
+- `open_url(url)` opens the URL in the agent browser and returns the tab as a window. The tab
+  opens in a browser window of your own, on your agent workspace (skill `crownos-computer-use`).
+  Call `begin_task` before you open the first URL of a task.
 - `list_windows` lists every window and every tab.
 - `snapshot(window, interactive_only=true)` returns the page's elements as refs (`@s3:e7`), with
   role, name, value, bounds and actions. Refs die with the snapshot.

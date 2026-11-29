@@ -19,5 +19,7 @@ it, so you do not need to set it up.
 The MCP server entries are these. Each one is in the plugin only when the ISO ships its package:
 
 - `crownos-computer-use` runs `crownos-computer-use mcp`, from the crownos-computer-use component.
+  The compositor gives each agent its colour. The agent's name comes from the MCP client name,
+  unless `CROWNOS_AGENT_NAME` is set.
 - `playwright` runs `crownos-setup playwright-mcp`, from the `crownos-setup` package.
 - `crownos-secrets` runs `crownos-secrets-mcp`, from the crownos-secrets-manager component.

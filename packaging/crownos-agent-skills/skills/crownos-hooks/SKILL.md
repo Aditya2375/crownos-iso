@@ -64,6 +64,26 @@ Event fields worth knowing:
   context Claude sees.
 - Every event: `session_id`, `cwd`, `transcript_path`, `hook_event_name`.
 
+## The crownbar hook
+
+`crownbar install` adds the crownbar hook to each coding agent that it finds: Claude Code, Codex,
+Gemini and opencode. The hook runs `crownbar hook` on the agent's events and shows what the agent
+does as a live chip on the bar.
+
+The entry before each tool call (`PreToolUse` for Claude Code and Codex, `BeforeTool` for Gemini,
+`tool.execute.before` in the opencode plugin) also holds the agent while the user has paused it. When the user takes over the agent's workspace
+from Space Control, the hook waits and the tool call does not start:
+
+- When the user resumes the agent, the hook lets the call go.
+- When the user stops the task, the hook blocks the call with "The user stopped this task. Tell the
+  user what you finished and what is left."
+
+Thus a pause stops every tool of the agent, not only the computer-use tools. A takeover can last
+for hours, so this entry has a timeout of one day: `86400` seconds for Claude Code and Codex,
+`86400000` milliseconds for Gemini. Do not make it shorter, because the agent fails the hook when
+the timeout ends. The other crownbar entries do not hold the agent. An agent
+with no hook support pauses only its computer-use tools.
+
 ## Other agents
 
 Codex and Antigravity read their own hook files (`hooks.json` next to their config). The same
