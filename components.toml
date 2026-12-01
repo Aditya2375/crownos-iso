@@ -242,3 +242,10 @@ repo = "Crown-OS/crownos-home"
 tag = "v0.2.0"
 asset = "crownos-home-0.2.0-1-x86_64.pkg.tar.zst"
 sha256 = "80a4313825b627cb929c7f90256b9019940af9bb73d1650509c27e8b63d90a45"
+
+[[package]]
+name = "crownpad"
+repo = "Crown-OS/crownpad"
+tag = "v0.1.0"
+asset = "crownpad-0.1.0-1-x86_64.pkg.tar.zst"
+sha256 = "96cb8239dced0012f3019801296c7b78acd5b474a9afde9e3fc523b0ea6b326b"
