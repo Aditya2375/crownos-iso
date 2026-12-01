@@ -61,9 +61,11 @@ sha256 = "5d34eca819ff5b7fcd89a32aae0c355dbb616ab8e2b409150e75091d51ec0902"
 [[package]]
 name = "crowndictator"
 repo = "Crown-OS/crowndictator"
-tag = "v0.2.3"
-asset = "crowndictator-0.2.3-1-x86_64.pkg.tar.zst"
-sha256 = "e71a6e3f7b4e1e9314cea4bbc5ff72361f172b29b20fdb4ba6f575362951b4b5"
+tag = "v0.3.0"
+asset = "crowndictator-0.3.0-1-x86_64.pkg.tar.zst"
+sha256 = "250b39b1019f5ae15d5b6b49dbb1c08cacf38db8970826d1cb7effb8589ab6a3"
+install = "optional"
+pkgbuild = "packaging/PKGBUILD"
 
 [[package]]
 name = "crownlink-linux"
@@ -249,3 +251,12 @@ repo = "Crown-OS/crownpad"
 tag = "v0.1.0"
 asset = "crownpad-0.1.0-1-x86_64.pkg.tar.zst"
 sha256 = "96cb8239dced0012f3019801296c7b78acd5b474a9afde9e3fc523b0ea6b326b"
+
+[[package]]
+name = "crowndictator-cuda"
+repo = "Crown-OS/crowndictator"
+tag = "v0.3.0"
+asset = "crowndictator-cuda-0.3.0-1-x86_64.pkg.tar.zst"
+sha256 = "561f1b7a4ca4d1b72aa67f331667044c615730d48c58da03c5a5b46df665cd74"
+install = "optional"
+pkgbuild = "packaging/PKGBUILD"
