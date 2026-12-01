@@ -191,9 +191,9 @@ install = "optional"
 [[package]]
 name = "crownos-update"
 repo = "Crown-OS/crownos-update"
-tag = "v0.2.0"
-asset = "crownos-update-0.2.0-1-x86_64.pkg.tar.zst"
-sha256 = "a7f1b3e27399e6fa9202ad58e01d0501cde753b8b8e1a79edfc6a8712a3cf6af"
+tag = "v0.3.0"
+asset = "crownos-update-0.3.0-1-x86_64.pkg.tar.zst"
+sha256 = "f6449608739ac1d4db72483ef1f7374e468991b990b5615d15e6baceed2e3a9d"
 
 [[package]]
 name = "crownos-setup"
