@@ -4,9 +4,9 @@
 [[package]]
 name = "crownos-installer"
 repo = "Crown-OS/crownos-installer"
-tag = "v0.6.0"
-asset = "crownos-installer-0.6.0-1-x86_64.pkg.tar.zst"
-sha256 = "9973475ae92ac4b9f720ff2d00b39090ce7f0363b79b46cd8ffffc366b71fde5"
+tag = "v0.7.0"
+asset = "crownos-installer-0.7.0-1-x86_64.pkg.tar.zst"
+sha256 = "642f01efb47b6f692a96bacfa64cd08c831568f8531cda5d82a0e4a3e2cfa78b"
 install = "live"
 
 [[package]]
@@ -198,9 +198,9 @@ sha256 = "a7f1b3e27399e6fa9202ad58e01d0501cde753b8b8e1a79edfc6a8712a3cf6af"
 [[package]]
 name = "crownos-setup"
 repo = "Crown-OS/crownos-installer"
-tag = "v0.6.0"
-asset = "crownos-setup-0.6.0-1-x86_64.pkg.tar.zst"
-sha256 = "5a2fa945beaebb4f20586bcdb10098da58922d5e9e0fb78d3b61fcf62a07ee36"
+tag = "v0.7.0"
+asset = "crownos-setup-0.7.0-1-x86_64.pkg.tar.zst"
+sha256 = "42d141d081b5dda4f2afbcc37eb991496f742d32b86607a010c9b64e39007227"
 
 [[package]]
 name = "crownos-remote-desktop"
