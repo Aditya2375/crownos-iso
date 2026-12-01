@@ -7,7 +7,7 @@
 # file to the keys that differ from all of these. defaults/history/dotfiles.sha256
 # lists each shipped version of the dotfiles that now have a system path, for
 # refresh-shipped-dotfiles. Run it after you tag a release that changed defaults/ or dotfiles/,
-# and commit the result.
+# and commit the result. It keeps defaults/history/reduce-home-files.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -43,6 +43,9 @@ write_dotfile_hashes() {
     done < <(git -C "$root" ls-tree -r --name-only "$tag" "${home_dotfile_directories[@]}" | grep -E "$home_dotfiles")
 }
 
+reduction_flag=$history/reduce-home-files
+reduces_home_files=false
+[[ -e $reduction_flag ]] && reduces_home_files=true
 rm -rf -- "$history"
 while IFS= read -r tag; do
     write_release "$tag"
@@ -50,3 +53,6 @@ while IFS= read -r tag; do
     write_dotfile_hashes "$tag"
 done < <(git -C "$root" tag -l 'v*' | sort -V) | sort -u -k2,2 -k1,1 >"$root/dotfiles.sha256.tmp"
 mv -- "$root/dotfiles.sha256.tmp" "$history/dotfiles.sha256"
+if $reduces_home_files; then
+    touch -- "$reduction_flag"
+fi
