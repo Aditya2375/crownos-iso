@@ -237,6 +237,7 @@ a_root_that_is_mounted_stays() {
     roots_output prune --keep 0
     check "a mounted root is not deleted" exists @
     umount "$work/extra"
+    rmdir "$work/extra"
 }
 
 a_read_only_root_stays() {
@@ -385,6 +386,7 @@ a_root_above_a_mount_stays() {
     roots_output prune --keep 0
     check "a root above a mount is not deleted" exists @
     umount "$work/extra"
+    rmdir "$work/extra"
 }
 
 a_non_empty_machines_subvolume_stays_on_prune() {
