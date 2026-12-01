@@ -4,8 +4,8 @@
         "type": "file",
         "source": "/etc/xdg/fastfetch/crownos.txt",
         "color": {
-            "1": "magenta",
-            "2": "bright_magenta"
+            "1": "#8f6dfb",
+            "2": "#6d48e8"
         },
         "padding": {
             "top": 1,
