@@ -1,0 +1,11 @@
+# The compositor starts this target after it gives the session environment to
+# the systemd user manager. User units that need the desktop use
+# WantedBy=graphical-session.target. crownos-desktop stops the target when the
+# compositor exits.
+
+[Unit]
+Description=CrownOS desktop session
+Documentation=https://github.com/crown-os/crownpositor
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target

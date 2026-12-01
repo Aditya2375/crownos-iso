@@ -13,5 +13,6 @@ status=75
 while [ "$status" -eq 75 ]; do
     compositor "$@"
     status=$?
+    systemctl --user stop crownos-session.target 2>/dev/null || true
 done
 exit "$status"

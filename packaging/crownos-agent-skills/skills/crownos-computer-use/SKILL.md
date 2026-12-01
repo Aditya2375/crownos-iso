@@ -1,6 +1,6 @@
 ---
 name: crownos-computer-use
-description: Operate desktop apps on CrownOS through the crownos-computer-use MCP server - list windows, snapshot a window's UI elements as refs, act on a ref (click, type, press, scroll), focus, show or hide windows, take a screenshot, and launch apps on the agent workspace so the user keeps working. Use whenever a task needs a GUI that no CLI, file or API reaches.
+description: Operate desktop apps on CrownOS through the crownos-computer-use MCP server - list windows, snapshot a window's UI elements as refs, act on a ref (click, type, press, scroll), focus, show or hide windows, take a screenshot, and launch apps on your own agent workspace so the user keeps working. Use whenever a task needs a GUI that no CLI, file or API reaches.
 ---
 
 # Computer use on CrownOS
@@ -33,22 +33,41 @@ browsers with accessibility on), the browser DOM over the DevTools pipe of a Chr
 (Brave, Google Chrome or Chromium) through the `crownos-browser` path. OCR of a capture is planned.
 The daemon picks the source.
 
-## The agent workspace
+## Your agent workspace
 
-Start programs you drive with `launch(command, headless=true)`. `command` is an argv array, for
-example `["crownos-files"]`, and `headless` is the default. They
-open on the agent workspace, and `agent_workspace` returns its identifier. The agent workspace is
-a workspace the user does not see unless they switch to it, listed in the dock with an agent badge
-and as a card in SpaceControl. Your cursor is drawn there in your colour with your name on its
-flag, and your keyboard focus is your own, so the user keeps working on their workspaces while you
-work on yours.
+Each agent gets its own workspace and its own colour. The user does not see your workspace until
+they open it from Space Control.
 
-- Keep your windows on the agent workspace unless the task is about the user's own window.
-- `make_visible(window)` brings a result onto the user's screen when they should see it; the dock
-  icon does the same when they click it. `make_hidden(window)` sends a window back to the agent
-  workspace.
-- Acting on a window on the user's workspace shares their screen but still uses your own cursor
-  and focus; say so before you start.
+1. Before your first action on a task, call `begin_task(title)`. The title names the task in 2 to
+   4 words, for example "Edit website text". Call `begin_task` again when the task changes. The
+   title is the tag of your workspace in Space Control.
+2. Start the programs you drive with `launch(command, headless=true)`. `command` is an argv array,
+   for example `["crownos-files"]`, and `headless` is the default. The programs open on your
+   workspace. `agent_workspace` returns its identifier.
+3. When the task is done, call `end_task`. Your workspace and its windows stay as they are until
+   the user takes it over or closes it.
+
+On your workspace, your cursor shows in your colour with your name on its flag, and your keyboard
+focus is your own. Thus the user keeps working on their workspaces while you work on yours. In
+Space Control, your workspace has a glow in your colour and the tag with your task title. The dock
+shows a dot under the icon of each app that has a window on an agent workspace.
+
+- Keep your windows on your workspace unless the task is about a window of the user.
+- `make_visible(window)` moves a result onto the user's screen when they must see it. A click on
+  the app's dock icon does the same. `make_hidden(window)` moves a window back to your workspace.
+- When you act on a window on a workspace of the user, that screen glows in your colour. You still
+  use your own cursor and focus. Tell the user before you start.
+
+### When the user takes over
+
+The user can watch your workspace from Space Control and click Takeover. Then the workspace is
+theirs and you are paused: your next tool call waits until the user resumes or stops you. Do not
+try to go around the wait.
+
+- When the user resumes, the call continues. Snapshot again before you act, because the user can
+  change the windows while you are paused.
+- When the user stops the task, the tool says that the user stopped the task. Stop at once. Do not
+  call more tools for that task. Tell the user what you finished and what is left.
 
 ## Rules
 
@@ -62,7 +81,9 @@ work on yours.
 - Prefer `set_value` over typing into a widget letter by letter.
 - When `snapshot` fails or returns no elements for a window, tell the user the task is slower and
   less reliable, and ask before anything destructive.
-- Stop and report when actions fail with a compositor error: the user withdrew access.
+- When a tool says that the user stopped the task, stop. Tell the user what you finished and what
+  is left. Do not start the task again unless the user asks you to.
+- When actions fail with a compositor error, the user withdrew access. Stop and tell the user.
 
 ## Example
 

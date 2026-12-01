@@ -4,12 +4,15 @@
 (
     session_startup: [
         "crownpaper",
+        "crownos-home",
         "crownbar",
         "crowndock",
         "crownotify",
         "crownos-clipboard",
         "crownos-polkit-agent",
         "crownos-theme-engine watch",
+        "crownlauncher",
+        "crownpad",
         "crownos-install",
     ],
     window_rules: [

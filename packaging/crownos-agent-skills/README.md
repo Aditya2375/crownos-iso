@@ -8,7 +8,7 @@ What a coding agent needs to know about the CrownOS desktop, installed where the
 |---|---|
 | `crownos-config` | Changing the system by editing `~/.config/crownos/<section>.ron`, with the generated reference |
 | `crownos-hooks` | Notifying through crownotify from Claude Code hooks; event shapes |
-| `crownos-computer-use` | The `crownos-computer-use` MCP server: windows, snapshots, refs, actions, the agent workspace |
+| `crownos-computer-use` | The `crownos-computer-use` MCP server: windows, snapshots, refs, actions, each agent's own workspace with `begin_task` and `end_task`, the pause when the user takes over |
 | `crownos-browser` | The browser chosen at install time, driven by the daemon over the DevTools pipe (Brave, Google Chrome or Chromium); when the user's own browser is needed |
 | `crownos-playwright` | The `playwright` MCP server and `playwright-cli` on the chosen browser; which browser tool to pick |
 | `crownos-context` | The visual context engine through the `crown-context` command: scopes, first-use consent, the planned MCP tools |
@@ -48,6 +48,9 @@ option undoes the links, and `--list` shows the folders.
   PKGBUILD writes `.mcp.json` with only the servers whose package `components.toml` ships, so no
   entry points at a missing binary:
   - `crownos-computer-use` runs `crownos-computer-use mcp`, from the crownos-computer-use component.
+    The entry sets no environment. The compositor gives each agent its colour. The agent's name
+    comes from the MCP client name (`claude-code` shows as "Claude"), unless `CROWNOS_AGENT_NAME`
+    is set.
   - `playwright` runs `crownos-setup playwright-mcp`, from the `crownos-setup` package. It starts
     `@playwright/mcp` on the browser chosen at install time.
   - `crownos-secrets` runs `crownos-secrets-mcp`, from the crownos-secrets-manager component. No

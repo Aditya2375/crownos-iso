@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Launchpad
+GenericName=App Grid
+Comment=See all your apps in pages and folders, and open them
+Exec=crownpad toggle
+Icon=view-app-grid
+Terminal=false
+StartupWMClass=crownpad
+Categories=Utility;
+Keywords=launchpad;apps;applications;grid;folders;
