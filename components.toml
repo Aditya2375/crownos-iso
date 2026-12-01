@@ -47,9 +47,9 @@ sha256 = "56b1634ef291e2517fc7d1b3a23c2e85cc02dd663f118df7d29b15b348ee8c2b"
 [[package]]
 name = "crownos-settings"
 repo = "Crown-OS/crownos-settings"
-tag = "v0.6.0"
-asset = "crownos-settings-0.6.0-1-x86_64.pkg.tar.zst"
-sha256 = "0c9b945c21d212c618d9fc28ca6e0d0d7b53d4a26d1cae0570ba331d7136fadd"
+tag = "v0.7.0"
+asset = "crownos-settings-0.7.0-1-x86_64.pkg.tar.zst"
+sha256 = "708be9e7efcef0725fd036a58e57756e9f0a59a3235cfe05550aea56a5c43324"
 
 [[package]]
 name = "crownos-clipboard"
