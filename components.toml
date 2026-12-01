@@ -217,3 +217,21 @@ asset = "crownos-plugins-0.1.0-1-x86_64.pkg.tar.zst"
 sha256 = "c45ddcbd8004a05003a0286ac65f064783595ca04e1e96f226522bc559139952"
 pkgbuild = "packaging/PKGBUILD"
 siblings = { crownos-config = "ba61ce7dc847d6c10378fb248b378041f09f0813", crownos-ipc = "7f43f922dc5b9eeb7f423ba148927814b20af21e", crownos-protocols = "c62c85e1dece98d09a0a7ac8ffcc8c8bef43ae87", crownos-voice = "223eb9a2c3a484b512fc2a0636e5b4ec496d3b28", crownpositor = "022f7f118c5d4c6e673bfb2aa93a533d12c267d7", crownui = "92a9f615001b3fed5268df3fcf2226c682cc86b1", vendor = "f576bb612ae5f96862fe0125569a9c6ee8439f2d" }
+
+[[package]]
+name = "crownos-voice"
+repo = "Crown-OS/crownos-voice"
+tag = "v0.2.0"
+asset = "crownos-voice-0.2.0-1-x86_64.pkg.tar.zst"
+sha256 = "c2747d9a0569b769bb1588e7acd41ce3ccc8dbd9382bdd6c19a73e4f8477064c"
+install = "optional"
+pkgbuild = "packaging/PKGBUILD"
+
+[[package]]
+name = "crownos-voice-onnx"
+repo = "Crown-OS/crownos-voice"
+tag = "v0.2.0"
+asset = "crownos-voice-onnx-0.2.0-1-x86_64.pkg.tar.zst"
+sha256 = "1c49091653098d3aaf7889c42205ba6e89ae26cc5e3600c7c1d03a5c203f420a"
+install = "optional"
+pkgbuild = "packaging/PKGBUILD"
