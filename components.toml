@@ -26,9 +26,9 @@ sha256 = "0aa269fad1cbb66297faa671bb400aee1d998fbd861d1f47c0efb1d89fbc1802"
 [[package]]
 name = "crowndock"
 repo = "Crown-OS/crowndock"
-tag = "v0.4.0"
-asset = "crowndock-0.4.0-1-x86_64.pkg.tar.zst"
-sha256 = "d0921fbc1d6a93fb734cb134915ff87cd301ea77c660d81c502b99c2f1f5e0f4"
+tag = "v0.5.0"
+asset = "crowndock-0.5.0-1-x86_64.pkg.tar.zst"
+sha256 = "701b7098cca57929c583ac6356ee24d66f93fbcf533194f5b3a075acc9035267"
 
 [[package]]
 name = "crownotify"
