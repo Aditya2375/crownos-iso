@@ -64,7 +64,7 @@ subvolume_uuid() {
 
 default_root() {
     local output path
-    output=$(btrfs subvolume get-default -- "$mount_point") || die "cannot read the default subvolume"
+    output=$(btrfs subvolume get-default "$mount_point") || die "cannot read the default subvolume"
     path=$(sed -n 's/.* path //p' <<<"$output")
     path=${path#<FS_TREE>/}
     [[ -n $path && $path != '<FS_TREE>' ]] || die "the default subvolume is the top level or unreadable: $output"
@@ -241,6 +241,7 @@ main() {
         *) die "$usage" ;;
     esac
     ((EUID == 0)) || die "run it as root"
+    [[ $mount_point == /* ]] || die "CROWNOS_ROOTS_MOUNT must be an absolute path"
     exec 9>"$lock_file" || die "cannot open $lock_file"
     flock -w 120 9 || die "another crownos-replaced-roots holds $lock_file"
     device=$(root_device)
