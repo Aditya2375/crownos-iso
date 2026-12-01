@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# Lists and deletes the roots that a rollback replaced. The initramfs hook
+# crownos-recover leaves each replaced root as an ordinary btrfs subvolume: @
+# after the first rollback, @snapshots/<N>/snapshot after later ones.
+#
+#   crownos-replaced-roots list             what prune --keep 0 would do
+#   crownos-replaced-roots prune --keep N   delete all but the newest N replaced roots
+#
+# The hook marks each copy it makes with the userdata keys crownos-replaced
+# (the path of the root it replaced) and crownos-replaced-uuid. A root that has
+# no marker is still found when it is @ below a recovered root, or a snapshot
+# that snapper describes as "Recovered from snapshot <number>". Nothing else is
+# deleted. Every check that cannot finish refuses the root.
+#
+# CROWNOS_ROOT_DEVICE, CROWNOS_RUNNING_ROOT, CROWNOS_ROOTS_MOUNT,
+# CROWNOS_ROOTS_LOCK and CROWNOS_ROLLBACK_CONF replace the device of /, the
+# mount point of the running root (/), the mount point of the top level
+# (/run/crownos-roots), the lock file (/run/crownos-roots.lock) and the
+# rollback boot entry (/efi/EFI/refind/crownos-rollback.conf).
+
+set -euo pipefail
+
+mount_point=${CROWNOS_ROOTS_MOUNT:-/run/crownos-roots}
+running_root=${CROWNOS_RUNNING_ROOT:-/}
+lock_file=${CROWNOS_ROOTS_LOCK:-/run/crownos-roots.lock}
+rollback_conf=${CROWNOS_ROLLBACK_CONF:-/efi/EFI/refind/crownos-rollback.conf}
+usage='usage: crownos-replaced-roots list | prune --keep N'
+default_path=
+mounted_roots=()
+
+die() {
+    printf 'crownos-replaced-roots: %s\n' "$*" >&2
+    exit 1
+}
+
+userdata_value() {
+    local flattened pattern="<key>$2</key>[[:space:]]*<value>([^<]*)</value>"
+    flattened=$(tr -d '\n' 2>/dev/null <"$1") || return 0
+    if [[ $flattened =~ $pattern ]]; then printf '%s\n' "${BASH_REMATCH[1]}"; fi
+    return 0
+}
+
+has_userdata_key() { grep -qs "<key>$2</key>" "$1"; }
+
+is_recovered_copy() {
+    grep -Eqs '<description>Recovered from snapshot [0-9]+</description>' "$1/info.xml" ||
+        has_userdata_key "$1/info.xml" crownos-recovered-from
+}
+
+is_snapshot_root() { [[ $1 =~ ^@snapshots/[0-9]+/snapshot$ ]]; }
+
+is_replaceable_path() { [[ $1 == @ ]] || is_snapshot_root "$1"; }
+
+snapshot_number() {
+    local directory=${1%/snapshot}
+    printf '%s\n' "${directory##*/}"
+}
+
+subvolume_uuid() {
+    local output
+    output=$(btrfs subvolume show -- "$mount_point/$1" 2>/dev/null) || return 0
+    awk '$1 == "UUID:" { print $2 }' <<<"$output"
+}
+
+default_root() {
+    local output path
+    output=$(btrfs subvolume get-default -- "$mount_point") || die "cannot read the default subvolume"
+    path=$(sed -n 's/.* path //p' <<<"$output")
+    path=${path#<FS_TREE>/}
+    [[ -n $path && $path != '<FS_TREE>' ]] || die "the default subvolume is the top level or unreadable: $output"
+    printf '%s\n' "$path"
+}
+
+root_device() {
+    local source=${CROWNOS_ROOT_DEVICE:-}
+    [[ -n $source ]] || source=$(findmnt -n -o SOURCE /) || die "cannot find the device of /"
+    [[ -n $source ]] || die "cannot find the device of /"
+    printf '%s\n' "${source%%\[*}"
+}
+
+# The subvolumes mounted from the device. The one that holds the running root
+# must be among them, or the answer is not trusted.
+read_mounted_roots() {
+    local listing running fsroot
+    listing=$(findmnt -r -n -o FSROOT -S "$1") || die "cannot list the mounts of $1"
+    running=$(findmnt -n -o FSROOT --target "$running_root") || die "cannot find the subvolume of $running_root"
+    running=${running#/}
+    [[ -n $running ]] || die "cannot tell which subvolume $running_root is"
+    while read -r fsroot; do
+        [[ $fsroot == / || -z $fsroot ]] || mounted_roots+=("${fsroot#/}")
+    done <<<"$listing"
+    [[ " ${mounted_roots[*]} " == *" $running "* ]] || die "the running root $running is not among the mounts of $1"
+}
+
+mount_top_level() {
+    local device=$1
+    mkdir -p -- "$mount_point"
+    ! mountpoint -q -- "$mount_point" || umount -- "$mount_point"
+    mount -t btrfs -o subvolid=5 -- "$device" "$mount_point" || die "cannot mount $device"
+    trap 'umount -- "$mount_point"' EXIT
+}
+
+# The place of a root in the chain of rollbacks: @ is first, a copy comes at its
+# own number. A rollback makes the next copy, so a higher place is newer. The
+# root that the default copy replaced is the newest of all, also after the
+# default was set back by hand.
+chain_place() {
+    if [[ $1 == @ ]]; then echo -1; else snapshot_number "$1"; fi
+}
+
+# Prints "place path origin", newest first. A marked root is named by the
+# crownos-replaced key of the copy that replaced it, and the UUID in the marker
+# must be the UUID of the root. A marker with a path and no UUID, or with the
+# wrong UUID, still claims the path: that root is not listed as unmarked.
+list_candidates() {
+    local directory number named uuid claimed=' ' entries=() default_marker=''
+    for directory in "$mount_point"/@snapshots/*/; do
+        directory=${directory%/}
+        number=${directory##*/}
+        [[ $number =~ ^[0-9]+$ ]] || continue
+        named=$(userdata_value "$directory/info.xml" crownos-replaced)
+        [[ -n $named ]] || continue
+        claimed+="$named "
+        uuid=$(userdata_value "$directory/info.xml" crownos-replaced-uuid)
+        [[ -n $uuid ]] || continue
+        is_replaceable_path "$named" || continue
+        if [[ $(subvolume_uuid "$named") == "$uuid" ]]; then
+            entries+=("$(chain_place "$named")"$'\t'"$named"$'\tmarked')
+        fi
+    done
+    for directory in "$mount_point"/@snapshots/*/; do
+        directory=${directory%/}
+        number=${directory##*/}
+        [[ $number =~ ^[0-9]+$ && $claimed != *" @snapshots/$number/snapshot "* ]] || continue
+        ! is_recovered_copy "$directory" || entries+=("$number"$'\t'"@snapshots/$number/snapshot"$'\tunmarked')
+    done
+    if is_snapshot_root "$default_path" && is_recovered_copy "$mount_point/${default_path%/snapshot}"; then
+        default_marker=$(userdata_value "$mount_point/${default_path%/snapshot}/info.xml" crownos-replaced)
+        if [[ $claimed != *' @ '* && ( -z $default_marker || $default_marker == @ ) ]]; then
+            entries+=($'-1\t@\tunmarked')
+        fi
+    fi
+    ((${#entries[@]} == 0)) && return 0
+    printf '%s\n' "${entries[@]}" |
+        awk -F'\t' -v OFS='\t' -v current="$default_path" -v newest="$default_marker" '
+            $2 == current || seen[$2]++ { next }
+            $2 == newest { $1 = 2147483647 }
+            { print }' |
+        sort -t$'\t' -k1,1nr
+}
+
+is_mounted_or_above_a_mount() {
+    local mounted
+    for mounted in "${mounted_roots[@]}"; do
+        [[ $mounted == "$1" || $mounted == "$1"/* ]] && return 0
+    done
+    return 1
+}
+
+nested_subvolumes() {
+    local listing
+    listing=$(btrfs subvolume list -o -- "$mount_point/$1") || return 1
+    sed -n 's/.* path //p' <<<"$listing"
+}
+
+# Reads the nested subvolumes of the root $1 on stdin and prints the ones that
+# are not the empty var/lib/machines and var/lib/portables.
+foreign_among() {
+    local nested contents
+    while read -r nested; do
+        case ${nested#"$1"/} in
+            var/lib/machines | var/lib/portables)
+                contents=$(ls -A -- "$mount_point/$nested" 2>/dev/null) || contents=unreadable
+                [[ -z $contents ]] || printf '%s\n' "$nested"
+                ;;
+            *) printf '%s\n' "$nested" ;;
+        esac
+    done
+}
+
+rollback_conf_names() { grep -qs "crownos\\.recover=$1\\b" "$rollback_conf"; }
+
+refusal_reason() {
+    local path=$1 number info nested foreign
+    [[ $path != "$default_path" ]] || { echo 'it is the default subvolume'; return; }
+    if is_snapshot_root "$path"; then
+        number=$(snapshot_number "$path")
+        info=$mount_point/@snapshots/$number/info.xml
+        is_recovered_copy "${info%/info.xml}" || { echo 'the hook did not make it'; return; }
+        has_userdata_key "$info" crownos-rollback && { echo 'it is a rollback snapshot'; return; }
+        rollback_conf_names "$number" && { echo 'the rollback boot entry names it'; return; }
+    fi
+    is_mounted_or_above_a_mount "$path" && { echo 'it is mounted or holds a mounted subvolume'; return; }
+    [[ $(btrfs property get -ts -- "$mount_point/$path" ro 2>/dev/null) == ro=false ]] || { echo 'it is read-only or its flags are unreadable'; return; }
+    nested=$(nested_subvolumes "$path") || { echo 'its nested subvolumes cannot be listed'; return; }
+    foreign=$(foreign_among "$path" <<<"$nested")
+    [[ -z $foreign ]] || echo 'it holds nested subvolumes'
+}
+
+delete_root() {
+    local path=$1 nested listing
+    listing=$(nested_subvolumes "$path") || return 1
+    while read -r nested; do
+        [[ -z $nested ]] || btrfs subvolume delete -- "$mount_point/$nested" >/dev/null || return 1
+    done <<<"$listing"
+    if is_snapshot_root "$path"; then
+        snapper --no-dbus -c root delete "$(snapshot_number "$path")"
+    else
+        btrfs subvolume delete -- "$mount_point/$path" >/dev/null
+    fi
+}
+
+# Prints "path origin decision" for each replaced root, newest first.
+decide() {
+    local keep=$1 path origin kept=0 reason candidates
+    candidates=$(list_candidates) || return 1
+    while IFS=$'\t' read -r _ path origin; do
+        [[ -n $path && -d $mount_point/$path ]] || continue
+        if ((kept < keep)); then
+            kept=$((kept + 1))
+            printf '%s\t%s\tkeep: one of the newest %s\n' "$path" "$origin" "$keep"
+        else
+            reason=$(refusal_reason "$path")
+            if [[ -n $reason ]]; then
+                printf '%s\t%s\tkeep: %s\n' "$path" "$origin" "$reason"
+            else
+                printf '%s\t%s\tdelete\n' "$path" "$origin"
+            fi
+        fi
+    done <<<"$candidates"
+}
+
+main() {
+    local keep=0 decisions path origin decision status=0 device
+    case ${1:-} in
+        list) ;;
+        prune)
+            [[ ${2:-} == --keep && ${3:-} =~ ^[0-9]+$ ]] || die "$usage"
+            keep=$3
+            ;;
+        *) die "$usage" ;;
+    esac
+    ((EUID == 0)) || die "run it as root"
+    exec 9>"$lock_file" || die "cannot open $lock_file"
+    flock -w 120 9 || die "another crownos-replaced-roots holds $lock_file"
+    device=$(root_device)
+    read_mounted_roots "$device"
+    mount_top_level "$device"
+    default_path=$(default_root)
+    decisions=$(decide "$keep") || die "cannot decide which roots to delete"
+    [[ -z $decisions ]] || printf '%s\n' "$decisions"
+    [[ $1 == prune ]] || return 0
+    while IFS=$'\t' read -r path origin decision; do
+        [[ $decision == delete ]] || continue
+        delete_root "$path" || { printf 'crownos-replaced-roots: cannot delete %s\n' "$path" >&2; status=1; }
+    done <<<"$decisions"
+    return "$status"
+}
+
+main "$@"

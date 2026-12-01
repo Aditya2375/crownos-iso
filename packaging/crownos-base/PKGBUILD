@@ -4,7 +4,8 @@
 # CrownOS GTK themes from themes/ and the icon theme and
 # wallpapers, the launcher that opens the desktop when a user signs in on tty1,
 # the drive automounter's user unit and polkit rule, the units of crownos-updated
-# and its notifier, and the boot recovery files from packaging/boot/. The
+# and its notifier, the session target with the user units of the theme engine, the
+# polkit agent and crownlink-linux, and the boot recovery files from packaging/boot/. The
 # components themselves are pinned in components.toml and installed beside it,
 # not pulled in here.
 # scripts/manifest.sh passes the version in CROWNOS_VERSION and the
@@ -41,6 +42,7 @@ package() {
     cp -r --no-preserve=ownership -- "$_dotfiles/." "$pkgdir/"
     _package_theme
     _package_session
+    _package_session_units
     install -Dm644 -t "$pkgdir/usr/share/applications" "$startdir"/applications/*.desktop
     _package_appstore
     _package_process_monitor
@@ -70,9 +72,25 @@ _package_theme() {
 # compositor starts crownos-session.target, which starts graphical-session.target.
 _package_session() {
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/session/crownos-desktop"
-    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$startdir/session/crownos-session.target"
     install -Dm644 -t "$pkgdir/usr/share/fish/vendor_conf.d" "$startdir/session/crownos-desktop.fish"
     install -Dm755 -t "$pkgdir/usr/lib/crownos" "$startdir/session/refresh-shipped-dotfiles"
+}
+
+# crownos-session.target is started by the compositor once it exports the
+# display. Each unit hangs on graphical-session.target through a static link, so
+# no preset or install step is needed, and stops when the session stops.
+_package_session_units() {
+    local unit units=(
+        theme-engine/crownos-theme-engine.service
+        crownlink/crownlink-linux.service
+        polkit-agent/crownos-polkit-agent.service
+    )
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$startdir/session/crownos-session.target"
+    install -d "$pkgdir/usr/lib/systemd/user/graphical-session.target.wants"
+    for unit in "${units[@]}"; do
+        install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$startdir/$unit"
+        ln -s "../${unit##*/}" "$pkgdir/usr/lib/systemd/user/graphical-session.target.wants/${unit##*/}"
+    done
 }
 
 _package_appstore() {

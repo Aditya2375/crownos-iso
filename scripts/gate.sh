@@ -63,7 +63,7 @@ changed_units() {
     local tag=$1 files pkgbuild_changes
     files=$(git -C "$root" diff --name-only "$tag" HEAD -- packaging) || die "cannot compare packaging/ with $tag"
     pkgbuild_changes=$(git -C "$root" diff "$tag" HEAD -- 'packaging/*/PKGBUILD') || die "cannot compare the PKGBUILDs with $tag"
-    grep -E '\.(service|timer|socket|preset)$|\.wants/' <<<"$files" || true
+    grep -E '\.(service|timer|socket|target|preset)$|\.wants/' <<<"$files" || true
     grep -E '^[-+][^-+].*(\.wants|systemd/(system|user)|system-preset)' <<<"$pkgbuild_changes" || true
 }
 

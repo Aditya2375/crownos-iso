@@ -21,3 +21,19 @@ jobs:
     uses: Crown-OS/.github/.github/workflows/shell.yml@main
     with:
       exclude: SC2034,SC1091
+
+  # Runs the real initramfs hook under busybox ash on a loop btrfs image. The
+  # container is privileged for the loop device and the mounts.
+  rollback-roots:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - name: Toolchain
+        run: pacman -Syu --noconfirm --needed btrfs-progs busybox util-linux python git
+      - uses: actions/checkout@v7
+      - name: Loop device nodes
+        run: for number in $(seq 0 7); do mknod -m 660 "/dev/loop$number" b 7 "$number" 2>/dev/null || true; done
+      - name: Test the replaced roots
+        run: tests/rollback-roots.sh

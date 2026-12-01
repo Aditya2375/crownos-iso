@@ -1,0 +1,10 @@
+[Unit]
+Description=CrownOS theme engine
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=/usr/bin/crownos-theme-engine
+
+[Service]
+ExecStart=/usr/bin/crownos-theme-engine watch
+Restart=on-failure
+RestartSec=2

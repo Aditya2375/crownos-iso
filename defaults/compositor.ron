@@ -1,6 +1,8 @@
 // The distro defaults of the compositor. crownos-base installs this file to
 // /usr/share/crownos/defaults/, and each system update replaces it. A user
-// adds own programs to `startup` in ~/.config/crownos/compositor.ron.
+// adds own programs to `startup` in ~/.config/crownos/compositor.ron. The
+// theme engine, the polkit agent and crownlink-linux are user units of
+// crownos-base, started by crownos-session.target.
 (
     session_startup: [
         "crownpaper",
@@ -9,11 +11,8 @@
         "crowndock",
         "crownotify",
         "crownos-clipboard",
-        "crownos-polkit-agent",
-        "crownos-theme-engine watch",
         "crownlauncher",
         "crownpad",
-        "crownlink-linux",
     ],
     // Proton games are X11 windows and cannot ask to tear, so this rule asks
     // for them. Displays left unconfigured run VRR OnDemand: on while a game
