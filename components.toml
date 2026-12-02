@@ -269,3 +269,13 @@ asset = "xdg-desktop-portal-crownos-0.1.0-1-x86_64.pkg.tar.zst"
 sha256 = "d5fb07d34bebb82bfc890d9e02f55c7eae5fcfb053525302b0d2233ce92a8a21"
 pkgbuild = "packaging/PKGBUILD"
 siblings = { crownos-config = "ba61ce7dc847d6c10378fb248b378041f09f0813", crownos-ipc = "7f43f922dc5b9eeb7f423ba148927814b20af21e", crownos-protocols = "c62c85e1dece98d09a0a7ac8ffcc8c8bef43ae87", crownos-voice = "223eb9a2c3a484b512fc2a0636e5b4ec496d3b28", crownui = "92a9f615001b3fed5268df3fcf2226c682cc86b1", vendor = "f576bb612ae5f96862fe0125569a9c6ee8439f2d" }
+
+[[package]]
+name = "crownos-secrets-manager"
+repo = "Crown-OS/crownos-secrets-manager"
+tag = "v0.1.0"
+asset = "crownos-secrets-manager-0.1.0-1-x86_64.pkg.tar.zst"
+sha256 = "44cb78c8943f4db2ffefd3cd5b351bb943c0861c6a3617f9a02d5e7a80021d04"
+install = "optional"
+pkgbuild = "packaging/PKGBUILD"
+siblings = { crownos-config = "ba61ce7dc847d6c10378fb248b378041f09f0813", crownos-ipc = "7f43f922dc5b9eeb7f423ba148927814b20af21e", crownos-protocols = "c62c85e1dece98d09a0a7ac8ffcc8c8bef43ae87", vendor = "f576bb612ae5f96862fe0125569a9c6ee8439f2d" }
