@@ -166,7 +166,7 @@ tool_fails_with() {
 # A directory with a copy of command $2 that fails when its arguments match the glob $3.
 failing_command() {
     mkdir -p "$1"
-    printf '#!/usr/bin/env bash\n[[ "$*" == %s ]] && exit 1\nexec %s "$@"\n' "$3" "$(command -v "$2")" >"$1/$2"
+    printf '#!/usr/bin/env bash\n[[ "$*" == %s ]] && exit 1\nexec %s "$@"\n' "${3// /\\ }" "$(command -v "$2")" >"$1/$2"
     chmod +x "$1/$2"
 }
 
