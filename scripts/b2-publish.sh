@@ -10,6 +10,8 @@
 # script stops before the upload if both releases together do not fit.
 # The old release is deleted only after the download Worker's /latest links,
 # cached for 60 s in memory and 60 s over HTTP, can no longer point at it.
+# A file that the bucket already holds with the same name and SHA-1, from an
+# earlier run that stopped, is kept and not uploaded again.
 
 set -euo pipefail
 
@@ -21,7 +23,8 @@ source "$root/scripts/lib.sh"
 (($#)) || die 'no files to upload'
 require_tools curl jq sha1sum stat
 free_storage_bytes=10000000000
-max_attempts=3
+max_attempts=8
+max_backoff_seconds=64
 superseded_grace_seconds=150
 
 b2_api() {
@@ -42,7 +45,7 @@ all_file_versions() {
     request=$(jq -cn --arg bucket "$bucket_id" '{bucketId: $bucket, maxFileCount: 1000}')
     while [[ -n $request ]]; do
         page=$(b2_api b2_list_file_versions "$request")
-        jq -c '.files[] | {fileName, fileId, contentLength}' <<<"$page"
+        jq -c '.files[] | {fileName, fileId, contentLength, contentSha1}' <<<"$page"
         request=$(jq -c --argjson request "$request" \
             'if .nextFileName then $request + {startFileName: .nextFileName, startFileId: .nextFileId} else empty end' <<<"$page")
     done
@@ -51,7 +54,24 @@ all_file_versions() {
 listed_versions=$(all_file_versions)
 mapfile -t old_versions <<<"$listed_versions"
 stored_bytes=$(jq -s 'map(.contentLength) | add // 0' <<<"$listed_versions")
-upload_bytes=$(stat -c %s -- "$@" | jq -s add)
+
+# The file ID of the version that the bucket holds with FILE's name and SHA-1.
+stored_file_id() {
+    local name sha1
+    name=$(basename -- "$1")
+    sha1=$(sha1sum -- "$1" | cut -d' ' -f1)
+    jq -rs --arg name "$name" --arg sha1 "$sha1" \
+        'map(select(.fileName == $name and .contentSha1 == $sha1)) | first | .fileId // empty' <<<"$listed_versions"
+}
+
+declare -A stored_ids
+to_upload=()
+for file; do
+    stored_ids[$file]=$(stored_file_id "$file")
+    [[ -n ${stored_ids[$file]} ]] || to_upload+=("$file")
+done
+upload_bytes=0
+((${#to_upload[@]} == 0)) || upload_bytes=$(stat -c %s -- "${to_upload[@]}" | jq -s add)
 ((stored_bytes + upload_bytes <= free_storage_bytes)) ||
     die "the bucket holds $stored_bytes bytes; $upload_bytes more do not fit in the free $free_storage_bytes"
 
@@ -70,14 +90,20 @@ upload() {
             return
         fi
         printf 'upload of %s failed (attempt %s of %s)\n' "$name" "$attempt" "$max_attempts" >&2
-        sleep $((attempt * 15))
+        # B2 answers 429 and 503 when it is busy: wait longer each time, then ask for a new upload URL.
+        sleep $(((1 << attempt) < max_backoff_seconds ? (1 << attempt) : max_backoff_seconds))
     done
     die "could not upload $name"
 }
 
 declare -A kept_file_ids
 for file; do
-    file_id=$(upload "$file")
+    if [[ -n ${stored_ids[$file]} ]]; then
+        printf 'kept %s, which the bucket already holds\n' "$(basename -- "$file")" >&2
+        file_id=${stored_ids[$file]}
+    else
+        file_id=$(upload "$file")
+    fi
     kept_file_ids[$file_id]=1
 done
 
