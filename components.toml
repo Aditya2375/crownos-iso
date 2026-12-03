@@ -19,9 +19,9 @@ sha256 = "697d51e81a836977c5baa4f3d161f0ea77f415d9ad5e0b70b5dee0486de5df95"
 [[package]]
 name = "crownbar"
 repo = "Crown-OS/crownbar"
-tag = "v0.5.1"
-asset = "crownbar-0.5.1-1-x86_64.pkg.tar.zst"
-sha256 = "0aa269fad1cbb66297faa671bb400aee1d998fbd861d1f47c0efb1d89fbc1802"
+tag = "v0.6.0"
+asset = "crownbar-0.6.0-1-x86_64.pkg.tar.zst"
+sha256 = "7bca4f06a986315ddc9ac814598a2506b34e80388198b56e07f8b2ecc5e95a72"
 
 [[package]]
 name = "crowndock"
