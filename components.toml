@@ -299,3 +299,13 @@ sha256 = "de809a491f9bb054b707274a3e0c8e00a467e560c462c3ef56e5e1aca216ae0f"
 install = "optional"
 pkgbuild = "packaging/PKGBUILD"
 siblings = { crownos-config = "ba61ce7dc847d6c10378fb248b378041f09f0813", crownos-ipc = "7f43f922dc5b9eeb7f423ba148927814b20af21e", crownos-protocols = "c62c85e1dece98d09a0a7ac8ffcc8c8bef43ae87", crownos-secrets-manager = "0e696feaf57993cd2c1e481081fb9df0a2f1ac19", vendor = "f576bb612ae5f96862fe0125569a9c6ee8439f2d" }
+
+[[package]]
+name = "suja"
+repo = "Crown-OS/suja"
+tag = "v0.1.0"
+asset = "suja-0.1.0-1-x86_64.pkg.tar.zst"
+sha256 = "7f808aa26cd32c0492f4fd663d3cf5d940e4ed72fc61afaf36b23fdfb681b459"
+install = "optional"
+pkgbuild = "packaging/PKGBUILD"
+siblings = { crowndictator = "ea6e5152e92f1161976aa43fadfd0e21ced9973e", crownos-clipboard = "7b81845a7ebd2cd49dcd8c7fdc90cbf9865a7ef4", crownos-config = "ba61ce7dc847d6c10378fb248b378041f09f0813", crownos-ipc = "7f43f922dc5b9eeb7f423ba148927814b20af21e", crownos-protocols = "c62c85e1dece98d09a0a7ac8ffcc8c8bef43ae87", crownos-secrets-manager = "0e696feaf57993cd2c1e481081fb9df0a2f1ac19", crownos-visual-context-engine = "37b82ccd225da2001c7bbc9a27e4e01c21da7146", crownos-voice = "223eb9a2c3a484b512fc2a0636e5b4ec496d3b28", crownui = "ae526ec528efd2036c24ef5d284c6a46bd5ace6f", vendor = "f576bb612ae5f96862fe0125569a9c6ee8439f2d" }
