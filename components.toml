@@ -91,16 +91,16 @@ sha256 = "25f06f98561cc5ee18c6e04abf1c3c70fdc92ecba2d492a06b2543c2e377faf1"
 [[package]]
 name = "crownos-appstore"
 repo = "Crown-OS/crownos-appstore"
-tag = "v0.1.6"
-asset = "crownos-appstore-0.1.6-1-x86_64.pkg.tar.zst"
-sha256 = "376a26910e33939b2d9e6a3dcecc0a2851421595e2357294671502c66331c4e4"
+tag = "v0.1.7"
+asset = "crownos-appstore-0.1.7-1-x86_64.pkg.tar.zst"
+sha256 = "64bf8f63240bbb5c8093aade5f6f01af03cfc72619d30536aa5f054f854e863f"
 
 [[package]]
 name = "snapd"
 repo = "Crown-OS/crownos-appstore"
-tag = "v0.1.6"
+tag = "v0.1.7"
 asset = "snapd-2.78-1-x86_64.pkg.tar.zst"
-sha256 = "3ac10f1d70ed3fc124e2c9f8f921a2c97fff684ea6eb4a8526d872f530223549"
+sha256 = "4c6417b1586b3a8f719e86ecdfbb2e7f5dfcb8daa4919727be0c50d174e8b4f9"
 pkgbuild = "packaging/snapd/PKGBUILD"
 
 [[package]]
