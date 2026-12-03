@@ -1,0 +1,160 @@
+# Publishes the ISO that a release run built for a v* tag: signs it, uploads it
+# to Backblaze B2 (https://download.crownos.org), makes the GitHub release, and
+# uploads it to the SourceForge mirror as the default download. release.yml calls
+# it for each tag. Start it by hand to finish the publication of a tag whose
+# publish job stopped:
+#
+#   gh workflow run publish.yml -f tag=v0.5.0 -f run_id=<release run of the tag>
+#
+# Secrets and variables: see release.yml.
+
+name: Publish
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      run_id:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The v* tag to publish
+        required: true
+      run_id:
+        description: The release run of the tag, which holds its iso artifact
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: crownos-b2-publish
+      queue: max
+      cancel-in-progress: false
+    env:
+      SOURCEFORGE_PROJECT: crownos
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso
+          path: out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Check the ISO
+        working-directory: out
+        run: |
+          [ "$(git rev-parse "$TAG^{commit}")" = "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_sha)" ] || {
+            echo "::error::run $RUN_ID did not build $TAG"
+            exit 1
+          }
+          [ "$(ls -- *.iso | wc -l)" -eq 1 ] || { echo "::error::run $RUN_ID has no single ISO"; exit 1; }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+      - name: Release notes
+        env:
+          GH_TOKEN: ${{ secrets.CROWNOS_SOURCES_TOKEN || github.token }}
+        # From the tag itself: a run started by hand checks out main, which can hold later pins.
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/tag" "$TAG"
+          "$RUNNER_TEMP/tag/scripts/notes.sh" "${TAG#v}" > "$RUNNER_TEMP/notes.md"
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.CROWNOS_ISO_SIGNING_KEY }}
+          CROWNOS_SIGNING_PASSPHRASE: ${{ secrets.CROWNOS_ISO_SIGNING_PASSPHRASE }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::CROWNOS_ISO_SIGNING_KEY is not set; releases are only published signed."
+            exit 1
+          fi
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+          CROWNOS_SIGNING_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ { print $10; exit }')
+          export CROWNOS_SIGNING_KEY
+          echo "SIGNING_FINGERPRINT=$CROWNOS_SIGNING_KEY" >> "$GITHUB_ENV"
+          for iso in out/*.iso; do scripts/sign.sh "$iso"; done
+      - name: Upload to Backblaze B2
+        env:
+          B2_KEY_ID: ${{ secrets.CROWNOS_B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.CROWNOS_B2_APPLICATION_KEY }}
+        working-directory: out
+        run: |
+          iso=$(ls -- *.iso)
+          sha256sum -- "$iso" > SHA256SUMS
+          ../scripts/b2-publish.sh "$iso" "$iso.sig" "$iso.sha256" SHA256SUMS
+          echo "ISO=$iso" >> "$GITHUB_ENV"
+          echo "ISO_URL=https://download.crownos.org/$iso" >> "$GITHUB_ENV"
+          echo "MIRROR_URL=https://downloads.sourceforge.net/project/$SOURCEFORGE_PROJECT/$TAG/$iso" >> "$GITHUB_ENV"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: out
+        run: |
+          # shellcheck disable=SC2016
+          printf 'Download: [%s](%s) (mirror: [SourceForge](%s))\n\nSigned with the CrownOS ISO key `%s`. To verify:\n\n```sh\ngpg --recv-keys %s\ngpg --verify %s.sig %s\n```\n\n' \
+            "$ISO" "$ISO_URL" "$MIRROR_URL" "$SIGNING_FINGERPRINT" "$SIGNING_FINGERPRINT" "$ISO" "$ISO" > "$RUNNER_TEMP/body.md"
+          # GitHub refuses release bodies over 125,000 characters.
+          head -c 120000 -- "$RUNNER_TEMP/notes.md" >> "$RUNNER_TEMP/body.md"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --notes-file "$RUNNER_TEMP/body.md" -- *.sig *.sha256 SHA256SUMS
+      - name: Upload to SourceForge
+        env:
+          SSH_KEY: ${{ secrets.CROWNOS_SOURCEFORGE_SSH_KEY }}
+          API_KEY: ${{ secrets.CROWNOS_SOURCEFORGE_API_KEY }}
+          SOURCEFORGE_USER: ${{ vars.CROWNOS_SOURCEFORGE_USER }}
+          FRS_HOST_KEY: frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC
+        working-directory: out
+        run: |
+          for setting in SSH_KEY API_KEY SOURCEFORGE_USER; do
+            if [ -z "${!setting}" ]; then
+              echo "::error::$setting is not set; see the settings this workflow lists at the top."
+              exit 1
+            fi
+          done
+          ssh_dir=$(mktemp -d)
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$FRS_HOST_KEY" > "$ssh_dir/known_hosts"
+          rsync --archive --partial \
+            -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -- "$ISO" "$ISO.sig" "$ISO.sha256" \
+            "$SOURCEFORGE_USER@frs.sourceforge.net:/home/frs/project/$SOURCEFORGE_PROJECT/$TAG/"
+      # SourceForge indexes an upload a few minutes after it lands and turns the
+      # Release API away until then, so this retries until the project's best
+      # release is the new ISO.
+      - name: Make it the default download
+        env:
+          API_KEY: ${{ secrets.CROWNOS_SOURCEFORGE_API_KEY }}
+        run: |
+          project_url="https://sourceforge.net/projects/$SOURCEFORGE_PROJECT"
+          for _ in $(seq 20); do
+            curl --silent --show-error -X PUT -H 'Accept: application/json' \
+              -d 'default=windows&default=mac&default=linux&default=bsd&default=solaris&default=others' \
+              --data-urlencode "api_key=$API_KEY" "$project_url/files/$TAG/$ISO" || true
+            if curl --silent --show-error "$project_url/best_release.json" | grep -qF "/$TAG/$ISO"; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::SourceForge did not make $ISO the default download; set it under Files on $project_url."
+          exit 1
+
+  # Publishes the exact repository the tested ISO was built from; it runs beside
+  # publish so a SourceForge failure never holds the packages back.

@@ -81,7 +81,7 @@ orders above vX.Y.Z and below the next tag.
 |---|---|
 | pull request | `check`: `just check`, then `manifest.sh resolve`; nothing is signed or uploaded |
 | push to main | `resolve` (resolve, sign, publish `repo-testing`) → `build` (build the ISO at zstd level 6, then install it in QEMU); the ISO is skipped when the commit is tagged, since the tag's run builds it |
-| `v*` tag | `resolve` (`gate.sh` first, nothing published) → `build` (build the ISO at zstd level 19, then install it in QEMU) → `publish` (ISO to Backblaze B2, then the GitHub release with `notes.sh` as its body, then the SourceForge mirror) ∥ `promote` (the tested repository and its notes to `repo-<tag>` and `repo-stable`) → `pkgbuilds` |
+| `v*` tag | `resolve` (`gate.sh` first, nothing published) → `build` (build the ISO at zstd level 19, then install it in QEMU) → `publish` (`publish.yml`: ISO to Backblaze B2, then the GitHub release with `notes.sh` as its body, then the SourceForge mirror) ∥ `promote` (the tested repository and its notes to `repo-<tag>` and `repo-stable`) → `pkgbuilds` |
 | `component-updated` dispatch | `bump.yml` opens a pull request pinning the release |
 
 Main pushes publish testing one at a time (`crownos-testing` concurrency group);
@@ -260,7 +260,7 @@ comments are not kept.
 | `gen-pkgbuilds.sh DIR OUT` | writes the crownos-source PKGBUILDs |
 | `export-key.sh KEY` | writes the public key into `packaging/crownos-keyring/` |
 | `build.sh [--repo DIR] [--installer CHECKOUT]` | builds the ISO from a resolved repository |
-| `b2-publish.sh FILE...` | uploads the files to the B2 bucket behind `download.crownos.org`, then, once cached `/latest` links have expired (150 s), deletes all other file versions in the bucket |
+| `b2-publish.sh FILE...` | uploads the files to the B2 bucket behind `download.crownos.org`, then, once cached `/latest` links have expired (150 s), deletes all other file versions in the bucket. A file that the bucket already holds with the same name and SHA-1 is kept, so a run that stopped can run again. B2 answers 429 and 503 when it is busy: the script waits longer each time, up to 64 s, and tries 8 times |
 
 `build.sh` reads the resolved repository with `SigLevel = Never`: its assets were
 checked against their pinned sha256 and its database was built locally, and a
@@ -444,3 +444,18 @@ sudo pacman-key --lsign-key packages@crownos.org
 printf '\n[crownos]\nSigLevel = Required DatabaseOptional\nServer = https://repo.crownos.org/stable/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Sy crownos-keyring
 ```
+
+## A publication that stopped
+
+The `promote` job does not wait for `publish`. When `publish` stops, installed
+systems already get the release, but the ISO is not published. A new run of the
+tag uses the scripts of the tag, so fix the cause on `main`, then publish the
+ISO that the tag run built:
+
+```sh
+gh workflow run publish.yml -R Crown-OS/crownos-iso -f tag=v<X.Y.Z> -f run_id=<release run of the tag>
+```
+
+`publish.yml` checks that the run built the tag, and writes the notes from the
+tag itself.
+
