@@ -135,9 +135,9 @@ sha256 = "b292dac194b972db80eecd073fd66ef115db17235c97c5483ec21e5293471f90"
 [[package]]
 name = "crownos-process-monitor"
 repo = "Crown-OS/crownos-process-monitor"
-tag = "v0.1.3"
-asset = "crownos-process-monitor-0.1.3-1-x86_64.pkg.tar.zst"
-sha256 = "900b50fba3747b5d5dbdb49da09836e9ab7839cacbe28e91943f4c8f99c622be"
+tag = "v0.1.4"
+asset = "crownos-process-monitor-0.1.4-1-x86_64.pkg.tar.zst"
+sha256 = "cb13fa77ec3e3e1c4f47a30e81168ac2727f06647db8fd7b0bc858fcd1765b81"
 
 [[package]]
 name = "crownos-camera"
