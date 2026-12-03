@@ -149,9 +149,9 @@ sha256 = "1739fe9bbfd3608b1b57bf828d0b9a73dccc36b9e5cd996e95937f6e41ad8d5a"
 [[package]]
 name = "crownos-sound-recorder"
 repo = "Crown-OS/crownos-sound-recorder"
-tag = "v0.1.4"
-asset = "crownos-sound-recorder-0.1.4-1-x86_64.pkg.tar.zst"
-sha256 = "caa774f0b507d39f55977d676871b6ab00cb0129b0d9fa52cf4e8cbab2dd4d81"
+tag = "v0.1.5"
+asset = "crownos-sound-recorder-0.1.5-1-x86_64.pkg.tar.zst"
+sha256 = "693e23d7361cc681c68e94ab7b964ae1b42834b8dff43c836efc8f3a2fba597e"
 pkgbuild = "packaging/PKGBUILD"
 
 [[package]]
