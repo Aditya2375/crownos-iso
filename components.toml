@@ -113,9 +113,9 @@ sha256 = "1260ba63cddb5ff96fabdad65ce3bcb315bfaedd5881bc2ebf34f670945ab1a7"
 [[package]]
 name = "crownos-diskmanager"
 repo = "Crown-OS/crownos-diskmanager"
-tag = "v0.3.1"
-asset = "crownos-diskmanager-0.3.1-1-x86_64.pkg.tar.zst"
-sha256 = "5ed52685ad9fa2e204a27c80cf91331cacc9ea6dc3bd2ff7eddafe54b85407c7"
+tag = "v0.3.2"
+asset = "crownos-diskmanager-0.3.2-1-x86_64.pkg.tar.zst"
+sha256 = "c00c7a90f6946cb0d0693d49b628b7d05746de09842fa715d80d0615402d3228"
 
 [[package]]
 name = "crownos-files"
