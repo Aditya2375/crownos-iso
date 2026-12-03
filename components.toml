@@ -120,9 +120,9 @@ sha256 = "c00c7a90f6946cb0d0693d49b628b7d05746de09842fa715d80d0615402d3228"
 [[package]]
 name = "crownos-files"
 repo = "Crown-OS/crownos-files"
-tag = "v0.2.3"
-asset = "crownos-files-0.2.3-1-x86_64.pkg.tar.zst"
-sha256 = "986fceae944370f97367c67b70323796acd0386070c917f2918fa18b22883445"
+tag = "v0.2.4"
+asset = "crownos-files-0.2.4-1-x86_64.pkg.tar.zst"
+sha256 = "648764ed4c8731311c6e73a332fe13789106d1b929eaccf516fdd20f39426573"
 pkgbuild = "packaging/PKGBUILD"
 
 [[package]]
