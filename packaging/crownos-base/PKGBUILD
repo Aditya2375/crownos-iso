@@ -55,6 +55,7 @@ package() {
     _package_remote_desktop
     _package_ptrace_scope
     _package_gaming_tuning
+    _package_bitwarden_extension
     _package_boot_recovery
 }
 
@@ -181,6 +182,13 @@ _package_gaming_tuning() {
     install -Dm644 -t "$pkgdir/usr/lib/modules-load.d" "$startdir/gaming/ntsync.conf"
     install -Dm644 -t "$pkgdir/usr/lib/sysctl.d" "$startdir/gaming/90-crownos-gaming.conf"
     install -Dm644 -t "$pkgdir/usr/lib/udev/rules.d" "$startdir/gaming/60-ioschedulers.rules"
+}
+
+# Chromium installs the Bitwarden extension through a managed policy, so a
+# fresh install's browser and desktop app link up. normal_installed lets the
+# user remove it again.
+_package_bitwarden_extension() {
+    install -Dm644 -t "$pkgdir/etc/chromium/policies/managed" "$startdir/browser/crownos-bitwarden.json"
 }
 
 # crownos-automount ships in crownos-diskmanager; it runs for every user
