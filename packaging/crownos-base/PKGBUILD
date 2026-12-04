@@ -54,6 +54,7 @@ package() {
     _package_brightness
     _package_remote_desktop
     _package_ptrace_scope
+    _package_gaming_tuning
     _package_boot_recovery
 }
 
@@ -170,6 +171,17 @@ _package_remote_desktop() {
 # it. The drop-in keeps it when a kernel or package changes the default.
 _package_ptrace_scope() {
     install -Dm644 -t "$pkgdir/usr/lib/sysctl.d" "$startdir/ptrace/90-crownos-ptrace-scope.conf"
+}
+
+# The userspace tuning that goes with linux-cachyos, like Bazzite, Nobara and
+# CachyOS ship: load ntsync for Proton and Wine, take the split lock
+# mitigation off the games it stutters, and give each disk kind the I/O
+# scheduler it performs best with. Not cachyos-settings as a whole: CrownOS
+# manages zram through the installer and crownos-memory.
+_package_gaming_tuning() {
+    install -Dm644 -t "$pkgdir/usr/lib/modules-load.d" "$startdir/gaming/ntsync.conf"
+    install -Dm644 -t "$pkgdir/usr/lib/sysctl.d" "$startdir/gaming/90-crownos-gaming.conf"
+    install -Dm644 -t "$pkgdir/usr/lib/udev/rules.d" "$startdir/gaming/60-ioschedulers.rules"
 }
 
 # crownos-automount ships in crownos-diskmanager; it runs for every user
