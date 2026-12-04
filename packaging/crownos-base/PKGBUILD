@@ -114,6 +114,8 @@ _package_windows_apps() {
 _package_memory() {
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/memory/crownos-memory"
     install -Dm644 -t "$pkgdir/usr/share/polkit-1/actions" "$startdir/memory/org.crownos.memory.policy"
+    install -Dm644 -t "$pkgdir/usr/lib/sysctl.d" "$startdir/memory/90-crownos-memory.conf"
+    install -Dm644 "$startdir/memory/crownos-memory.tmpfiles.conf" "$pkgdir/usr/lib/tmpfiles.d/crownos-memory.conf"
 }
 
 # crownos-config reads /usr/share/crownos/defaults below each user's own
