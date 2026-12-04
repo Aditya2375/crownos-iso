@@ -1,0 +1,26 @@
+#!/bin/sh
+# shellcheck disable=SC2086
+# Turns the CachyOS gaming packages on or off. They are installed by
+# crownos-gaming.service once the machine is online.
+set -eu
+
+unit=crownos-gaming.service
+packages='cachyos-gaming-meta cachyos-gaming-applications'
+
+case "${1-}" in
+install)
+    exec pacman -Syu --needed --noconfirm $packages
+    ;;
+on)
+    exec systemctl enable --now --no-block "$unit"
+    ;;
+off)
+    systemctl disable --now "$unit"
+    installed=$(pacman -Qq $packages 2>/dev/null) || true
+    [ -z "$installed" ] || exec pacman -Rns --noconfirm $installed
+    ;;
+*)
+    echo "usage: ${0##*/} on|off" >&2
+    exit 64
+    ;;
+esac

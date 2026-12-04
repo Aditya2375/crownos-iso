@@ -1,0 +1,17 @@
+[Unit]
+Description=Install the CachyOS gaming packages
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/usr/bin/steam
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/crownos-gaming install
+Restart=on-failure
+RestartSec=1min
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
