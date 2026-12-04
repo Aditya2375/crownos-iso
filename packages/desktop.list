@@ -27,6 +27,7 @@ jq
 kitty
 lazygit
 libxkbcommon
+linux-cachyos-headers
 mesa
 networkmanager
 noto-fonts-emoji
@@ -44,6 +45,7 @@ scx-tools
 snap-pac
 snapper
 starship
+steam-devices
 trash-cli
 ttf-firacode-nerd
 ttf-jetbrains-mono-nerd
@@ -60,6 +62,8 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-utils
 xfsprogs
+xone-dkms
+xpadneo-dkms
 xwayland-satellite
 yazi
 zoxide
