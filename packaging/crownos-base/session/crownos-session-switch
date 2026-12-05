@@ -1,0 +1,11 @@
+#!/bin/sh
+# Asks the login session to come up in another mode - `steam` for Steam Game
+# Mode - then ends the desktop session so it restarts there. crownos-desktop
+# reads and clears the flag.
+set -eu
+
+mode=${1:-desktop}
+state="${XDG_STATE_HOME:-$HOME/.local/state}/crownos"
+mkdir -p "$state"
+echo "$mode" > "$state/next-session"
+loginctl terminate-user "$USER"

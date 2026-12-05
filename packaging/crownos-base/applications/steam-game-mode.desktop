@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Steam Game Mode
+GenericName=Game Mode
+Comment=Restart into Steam running fullscreen in gamescope
+Exec=crownos-session-switch steam
+Icon=steam
+Terminal=false
+Categories=Game;
+Keywords=steam;gamescope;game;gaming;

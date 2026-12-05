@@ -1,0 +1,37 @@
+#!/bin/sh
+# Runs Steam fullscreen inside gamescope, as the Steam Game Mode session.
+# crownos-desktop comes up here when the login session asked for it; leaving
+# Steam (or gamescope itself) drops back to the desktop.
+#
+# Modelled on CachyOS's gamescope-session-cachyos, scoped to desktops and
+# TVs: the deck-only stack (fan curves, status LEDs, CEC, board quirks)
+# stays out.
+
+set -eu
+
+export XDG_SESSION_TYPE=x11
+export LIBSEAT_BACKEND=logind
+
+# Gamescope runs its own Xwaylands; nothing from the desktop session may
+# leak in.
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XAUTHORITY || true
+
+# The deck UI, with the integrations this stack provides: wireplumber picks
+# the audio device, mangoapp draws the HUD, gamescope manages VRR, tearing
+# and HDR.
+export STEAM_MULTIPLE_XWAYLANDS=1
+export STEAM_DISABLE_AUDIO_DEVICE_SWITCHING=1
+export STEAM_USE_MANGOAPP=1
+export STEAM_GAMESCOPE_TEARING_SUPPORTED=1
+export STEAM_GAMESCOPE_VRR_SUPPORTED=1
+export STEAM_GAMESCOPE_COLOR_MANAGED=1
+export STEAM_GAMESCOPE_HDR_SUPPORTED=1
+export SRT_URLOPEN_PREFER_STEAM=1
+export QT_IM_MODULE=steam
+export GTK_IM_MODULE=Steam
+export ENABLE_GAMESCOPE_WSI=1
+
+# Steam and its games want more file descriptors than the default.
+ulimit -n 524288
+
+exec gamescope -e -f --adaptive-sync --xwayland-count 2 -- steam -gamepadui -steamos3

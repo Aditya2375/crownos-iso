@@ -16,6 +16,26 @@ stop_session() {
 
 trap 'stop_session; exit 143' HUP TERM
 
+# Steam Game Mode, asked for with `crownos-desktop steam` or by the launcher's
+# Steam Game Mode entry through crownos-session-switch. Leaving Steam comes
+# back to the desktop below.
+mode=
+case "${1-}" in
+    steam)
+        mode=steam
+        shift
+        ;;
+esac
+state="${XDG_STATE_HOME:-$HOME/.local/state}/crownos"
+if [ -z "$mode" ] && [ -f "$state/next-session" ]; then
+    mode=$(cat "$state/next-session")
+    rm -f "$state/next-session"
+fi
+if [ "$mode" = steam ]; then
+    stop_session
+    crownos-steam-session "$@" || true
+fi
+
 status=75
 while [ "$status" -eq 75 ]; do
     compositor "$@"
