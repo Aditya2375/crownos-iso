@@ -38,6 +38,7 @@ pipewire-pulse
 polkit
 poppler
 power-profiles-daemon
+rbw
 refind
 ripgrep
 scx-scheds
@@ -57,6 +58,7 @@ vulkan-nouveau
 vulkan-radeon
 wayland
 wireplumber
+wtype
 wl-clipboard
 xdg-desktop-portal
 xdg-desktop-portal-gtk
