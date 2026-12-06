@@ -15,7 +15,15 @@ on)
     exec systemctl enable --now --no-block "$unit"
     ;;
 off)
-    systemctl disable --now "$unit"
+    # Disable first, and never stop the unit while its pacman transaction
+    # is running: killing the installer mid-transaction would leave the
+    # package database broken. The removal happens on the next off once
+    # the install has finished.
+    systemctl disable "$unit"
+    if systemctl is-active --quiet "$unit"; then
+        echo "$unit is installing; leaving it to finish" >&2
+        exit 0
+    fi
     installed=$(pacman -Qq $packages 2>/dev/null) || true
     [ -z "$installed" ] || exec pacman -Rns --noconfirm $installed
     ;;
