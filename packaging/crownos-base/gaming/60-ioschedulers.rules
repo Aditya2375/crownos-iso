@@ -1,0 +1,6 @@
+# The scheduler each disk kind performs best with, as Bazzite, Nobara and
+# CachyOS set it: kyber on NVMe, mq-deadline on SATA SSDs, bfq on spinning
+# disks.
+ACTION=="add|change", KERNEL=="nvme[0-9]n[0-9]", ATTR{queue/scheduler}="kyber"
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
