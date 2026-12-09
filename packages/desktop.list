@@ -27,7 +27,6 @@ jq
 kitty
 lazygit
 libxkbcommon
-linux-cachyos-headers
 mesa
 networkmanager
 noto-fonts-emoji
@@ -62,8 +61,6 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-utils
 xfsprogs
-xone-dkms
-xpadneo-dkms
 xwayland-satellite
 yazi
 zoxide
