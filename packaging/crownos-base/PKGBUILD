@@ -78,6 +78,7 @@ _package_session() {
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/session/git-credential-rbw"
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/session/crownos-steam-session"
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/session/crownos-session-switch"
+    install -Dm755 -t "$pkgdir/usr/lib/crownos/steam-session" "$startdir/session/steamos-session-select"
     install -Dm644 -t "$pkgdir/usr/share/fish/vendor_conf.d" "$startdir/session/crownos-desktop.fish"
     install -Dm755 -t "$pkgdir/usr/lib/crownos" "$startdir/session/refresh-shipped-dotfiles"
 }

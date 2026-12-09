@@ -31,6 +31,9 @@ export QT_IM_MODULE=steam
 export GTK_IM_MODULE=Steam
 export ENABLE_GAMESCOPE_WSI=1
 
+# "Switch to Desktop" in the Steam power menu runs steamos-session-select.
+export PATH=/usr/lib/crownos/steam-session:$PATH
+
 # Steam and its games want more file descriptors than the default.
 ulimit -n 524288
 

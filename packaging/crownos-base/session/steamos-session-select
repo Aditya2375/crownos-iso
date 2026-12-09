@@ -1,0 +1,4 @@
+#!/bin/sh
+# Steam runs this for "Switch to Desktop" in its power menu. Stopping Steam
+# ends gamescope, and crownos-desktop then starts the desktop.
+exec steam -shutdown

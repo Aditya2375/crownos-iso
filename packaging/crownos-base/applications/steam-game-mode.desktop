@@ -3,6 +3,7 @@ Type=Application
 Name=Steam Game Mode
 GenericName=Game Mode
 Comment=Restart into Steam running fullscreen in gamescope
+TryExec=steam
 Exec=crownos-session-switch steam
 Icon=steam
 Terminal=false
