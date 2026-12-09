@@ -25,5 +25,5 @@ build() {
 
 package() {
     install -d "$pkgdir/etc/skel/.config/yazi"
-    cp -r --no-preserve=ownership -- "$srcdir/config/plugins" "$pkgdir/etc/skel/.config/yazi/"
+    cp -R --no-preserve=ownership -- "$srcdir/config/plugins" "$pkgdir/etc/skel/.config/yazi/"
 }

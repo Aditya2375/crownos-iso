@@ -1,35 +1,44 @@
 # Kernel
 
-The ISO and the installed systems run `linux-cachyos`. Android apps need the
-kernel's binder driver, and that decides when the kernel changes
-(crownos-android `docs/decisions/d1-kernel.md`).
+CrownOS uses `linux`, the kernel of Arch Linux, on the live image and on
+installed systems. The installer adds `nvidia-open` for NVIDIA GPUs of the
+Turing generation and later. Older NVIDIA GPUs use Nouveau.
 
-## The switch to linux-cachyos-lts
+Run `pacman -Q linux` to see the installed package and `uname -r` to see the
+running kernel. Restart after a kernel update.
 
-- **Why:** Linux 7.4 deletes the C binder and keeps only the Rust one. CachyOS
-  builds its kernels with ThinLTO and BTF, which rules Rust out, so a 7.4
-  `linux-cachyos` has no binder at all and Android apps stop working.
-- **What:** `linux-cachyos-lts` (6.18, C binder built in, supported until December
-  2028), and `linux-cachyos-lts-nvidia-open` on NVIDIA machines.
-- **When:** before the first ISO is built while `[cachyos]` carries a 7.4
-  `linux-cachyos`. Until then the 7.2 and 7.3 kernels have the C binder built
-  in and nothing changes. Check before every release build with
-  `pacman -Si linux-cachyos`, or run crownos-android's
-  `spikes/s3-platform/kernel-check.sh` on the kernel the build resolves to.
+## What the kernel must have
 
-## What the switch touches
+- **Android apps:** the binder driver. Arch builds the Rust binder in
+  (`CONFIG_ANDROID_BINDER_IPC_RUST=y`) with binderfs, and Linux 7.4 keeps only
+  the Rust binder. `crownos-android-setup prepare-container` makes the binder
+  nodes before each container start.
+- **Gaming:** `ntsync` (a module), sched-ext for `scx_loader`, and the dmem
+  cgroup controller for `dmemcg-booster`.
 
-Every place that names the kernel moves together, in one change:
+Check the kernel configuration of a new major version before a release build:
+`zgrep -E 'BINDER|NTSYNC|SCHED_CLASS_EXT|CGROUP_DMEM' /proc/config.gz`.
 
-- `packages/system.list` (the kernel of the live image and of installed systems) and
-  `packages/drivers.list` (its NVIDIA modules);
-- `profile/airootfs/etc/mkinitcpio.d/linux-cachyos.preset`, renamed for the new
-  kernel, with its `ALL_kver` and `archiso_image`;
+## Files that name the kernel
+
+Change these together:
+
+- `packages/system.list` and `packages/drivers.list`;
+- `profile/airootfs/etc/mkinitcpio.d/linux.preset`;
 - `profile/efiboot/loader/entries/01-crownos.conf`;
 - the `vmlinuz-` and `initramfs-` names in `scripts/install-test.sh`;
-- crownos-installer's `base::KERNEL`, which names the installed kernel, its
-  boot entry and its mkinitcpio preset.
+- `packaging/boot/` (`crownos-esp-kernel` and its pacman hook);
+- crownos-installer `base::KERNEL` and crownos-update `rollback/stanza.rs`.
 
-Binder nodes need nothing at the switch: `crownos-android-setup prepare-container`
-pins them to `binder`, `vndbinder` and `hwbinder` before every container start,
-on any kernel.
+## The move from linux-cachyos
+
+CrownOS 0.5.0 used `linux-cachyos` and the CachyOS repositories.
+`releases/0.6.0/post-update.sh` moves an installed system to `linux` and the
+Arch repositories during the update to 0.6.0. It also writes a drop-in into the
+0.5.0 rollback snapshot, so a rollback to 0.5.0 puts back the 0.5.0
+`refind.conf`. `95-crownos-esp-kernel-cachyos.hook` keeps the
+`linux-cachyos` pair on the EFI partition current until the move.
+
+Testing builds do not have a post-update script. On a testing system that
+still uses `linux-cachyos`, run the script yourself:
+`sudo bash releases/0.6.0/post-update.sh`.

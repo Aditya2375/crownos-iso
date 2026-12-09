@@ -25,5 +25,5 @@ build() {
 
 package() {
     install -d "$pkgdir/etc/skel/.local/share"
-    cp -r --no-preserve=ownership -- "$srcdir/data/nvim" "$pkgdir/etc/skel/.local/share/"
+    cp -R --no-preserve=ownership -- "$srcdir/data/nvim" "$pkgdir/etc/skel/.local/share/"
 }

@@ -66,6 +66,16 @@ resolve_repository() {
     [[ -e $repo_dir/crownos.db ]] || die "$repo_dir is not a resolved repository"
 }
 
+require_component_version() {
+    local name=$1 minimum=$2 package version
+    local matches=("$repo_dir/$name"-[0-9]*.pkg.tar.zst)
+    (("${#matches[@]}" == 1)) || die "$repo_dir needs exactly one $name package"
+    package=${matches[0]}
+    version=$(package_version "$package")
+    (("$(vercmp "$version" "$minimum")" >= 0)) ||
+        die "$name $version predates the Arch kernel support in $minimum; update components.toml"
+}
+
 # A local build keeps the version of the PKGBUILD, so an older file of the same
 # name in the repository or the package cache would hide the new bytes.
 build_local_setup_package() {
@@ -100,7 +110,10 @@ drop_stale_cached_packages() {
 # the database was built here, so the build repository is trusted as is.
 # mkarchiso installs from the CacheDir mirror.sh already filled with retries.
 write_pacman_conf() {
-    sed "/^\[options\]/a CacheDir = $package_cache/" -- "$profile/pacman.conf" >"$target/pacman.conf"
+    # shellcheck disable=SC2016
+    sed -e "/^\[options\]/a CacheDir = $package_cache/" \
+        -e 's|^Include = /etc/pacman.d/mirrorlist$|Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch|' \
+        -- "$profile/pacman.conf" >"$target/pacman.conf"
     printf '\n[crownos]\nSigLevel = Never\nServer = file://%s\n' "$repo_dir" >>"$target/pacman.conf"
 }
 
@@ -183,6 +196,10 @@ live_packages() {
 
 mkdir -p -- "$target"
 resolve_repository
+require_component_version crownos-update 0.3.1
+if [[ -z $installer ]]; then
+    require_component_version crownos-installer 0.8.0
+fi
 local_system_packages=()
 build_local_setup_package
 drop_stale_cached_packages

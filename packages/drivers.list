@@ -1,11 +1,11 @@
 # Graphics drivers crownos-installer adds for the GPUs it detects: the 32-bit
-# drivers Steam and Wine need, the NVIDIA open modules built for linux-cachyos,
+# drivers Steam and Wine need, the NVIDIA open modules built for linux,
 # and the hybrid-graphics tools. Only in the offline mirror.
 lib32-mesa
 lib32-vulkan-intel
 lib32-vulkan-nouveau
 lib32-vulkan-radeon
-linux-cachyos-nvidia-open
+nvidia-open
 nvidia-utils
 lib32-nvidia-utils
 nvidia-prime

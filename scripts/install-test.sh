@@ -42,7 +42,7 @@ prepare_disk() {
 
 extract_live_kernel() {
     bsdtar -xf "$iso" -C "$work" --strip-components=3 \
-        crownos/boot/x86_64/vmlinuz-linux-cachyos crownos/boot/x86_64/initramfs-linux-cachyos.img
+        crownos/boot/x86_64/vmlinuz-linux crownos/boot/x86_64/initramfs-linux.img
 }
 
 install_unattended() {
@@ -50,7 +50,7 @@ install_unattended() {
     label=$(blkid -o value -s LABEL -- "$iso")
     timeout --foreground "$install_timeout" "${machine[@]}" \
         -cdrom "$iso" \
-        -kernel "$work/vmlinuz-linux-cachyos" -initrd "$work/initramfs-linux-cachyos.img" \
+        -kernel "$work/vmlinuz-linux" -initrd "$work/initramfs-linux.img" \
         -append "archisobasedir=crownos archisolabel=$label console=ttyS0" \
         -fw_cfg "name=opt/org.crownos/autoinstall,file=$root/tests/autoinstall.json" \
         -serial "file:$work/install.log" ||
@@ -76,8 +76,8 @@ assert_installed_layout() {
         'crownos-recover-finish.service enabled'
         'crownos-updated.service enabled'
         'path @'
-        'vmlinuz-linux-cachyos'
-        'initramfs-linux-cachyos.img'
+        'vmlinuz-linux'
+        'initramfs-linux.img'
         'refind_x64.efi'
         'rollback'
     )

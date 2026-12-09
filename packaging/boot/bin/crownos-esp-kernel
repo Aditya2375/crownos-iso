@@ -12,7 +12,7 @@
 
 set -euo pipefail
 
-kernel=${CROWNOS_KERNEL:-linux-cachyos}
+kernel=${CROWNOS_KERNEL:-linux}
 esp=${CROWNOS_ESP:-/efi}
 dir=$esp/EFI/CrownOS
 rollback_dir=$dir/rollback
@@ -100,9 +100,23 @@ copy_pair() {
     done
 }
 
+# The rollback entry boots only the pair that keep copies, so a pair of
+# another kernel, such as linux-cachyos before CrownOS 0.6.0, is not needed.
+remove_other_rollback_pairs() {
+    local file
+    for file in "$rollback_dir"/vmlinuz-* "$rollback_dir"/initramfs-*.img; do
+        [[ -e $file ]] || continue
+        case ${file##*/} in
+        "vmlinuz-$kernel" | "initramfs-$kernel.img") ;;
+        *) rm -f -- "$file" ;;
+        esac
+    done
+}
+
 keep() {
     require_esp
     mkdir -p -- "$rollback_dir"
+    remove_other_rollback_pairs
     local status=0
     copy_pair "$dir" "$rollback_dir" adding || status=$?
     case $status in

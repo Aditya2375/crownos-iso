@@ -1,0 +1,13 @@
+# A CrownOS 0.5.0 system still boots linux-cachyos until the 0.6.0
+# post-update script moves it to linux. Remove this hook when no supported
+# release can update from 0.5.0.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux-cachyos
+
+[Action]
+Description = Copying the CachyOS kernel to the EFI partition...
+When = PostTransaction
+Exec = /usr/bin/env CROWNOS_KERNEL=linux-cachyos /usr/bin/crownos-esp-kernel install

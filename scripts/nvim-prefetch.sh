@@ -25,7 +25,7 @@ mkdir -p -- "$data_dir"
 data_dir=$(realpath -- "$data_dir")
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-cp -r -- "$config_dir/nvim" "$scratch/nvim"
+cp -R -- "$config_dir/nvim" "$scratch/nvim"
 
 XDG_CONFIG_HOME=$scratch XDG_DATA_HOME=$data_dir \
     XDG_STATE_HOME=$scratch/state XDG_CACHE_HOME=$scratch/cache \

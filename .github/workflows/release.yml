@@ -71,7 +71,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Toolchain
-        run: pacman -Syu --noconfirm --needed base-devel github-cli git neovim yazi python jq shellcheck just rust pacman-contrib libarchive sudo gtk-update-icon-cache
+        run: pacman -Syu --noconfirm --needed base-devel github-cli git go neovim yazi python jq shellcheck just rust pacman-contrib libarchive sudo gtk-update-icon-cache
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -114,7 +114,7 @@ jobs:
       - name: Link check
         run: |
           status=0
-          as-builder scripts/link-check.sh repo target/repo generic || status=$?
+          as-builder scripts/link-check.sh repo target/repo || status=$?
           if [ "$status" -eq 2 ]; then
             echo "::warning::The link check could not reach a mirror."
           elif [ "$status" -ne 0 ]; then
@@ -134,7 +134,7 @@ jobs:
       skip_iso: ${{ steps.skip.outputs.skip_iso }}
     steps:
       - name: Toolchain
-        run: pacman -Syu --noconfirm --needed base-devel github-cli git neovim yazi python jq pacman-contrib libarchive sudo gtk-update-icon-cache
+        run: pacman -Syu --noconfirm --needed base-devel github-cli git go neovim yazi python jq pacman-contrib libarchive sudo gtk-update-icon-cache
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -163,7 +163,7 @@ jobs:
       - name: Link check
         run: |
           status=0
-          as-builder scripts/link-check.sh repo target/repo generic || status=$?
+          as-builder scripts/link-check.sh repo target/repo || status=$?
           if [ "$status" -eq 2 ]; then
             echo "::warning::The link check could not reach a mirror."
           elif [ "$status" -ne 0 ]; then
@@ -228,12 +228,10 @@ jobs:
           echo "$!" > /tmp/free-disk-space.pid
       - name: Toolchain
         run: pacman -Syu --noconfirm --needed archiso base-devel github-cli git python jq pacman-contrib libarchive sudo gtk-update-icon-cache qemu-base edk2-ovmf dosfstools
-      - name: Trust CachyOS packages
+      - name: Initialize the Arch signing keyring
         run: |
           pacman-key --init
           pacman-key --populate archlinux
-          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
-          pacman-key --lsign-key F3B607488DB35A47
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0

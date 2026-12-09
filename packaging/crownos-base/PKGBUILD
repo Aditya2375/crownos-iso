@@ -39,7 +39,7 @@ _boot=$startdir/../boot
 # the system file and shows the defaults commented out.
 package() {
     _package_defaults
-    cp -r --no-preserve=ownership -- "$_dotfiles/." "$pkgdir/"
+    cp -R --no-preserve=ownership -- "$_dotfiles/." "$pkgdir/"
     _package_theme
     _package_session
     _package_session_units
@@ -58,7 +58,7 @@ package() {
 
 _package_theme() {
     install -d "$pkgdir/usr/share/themes" "$pkgdir/usr/share/icons"
-    cp -r --no-preserve=ownership -- "$_themes/gtk/." "$pkgdir/usr/share/themes/"
+    cp -R --no-preserve=ownership -- "$_themes/gtk/." "$pkgdir/usr/share/themes/"
     "${CROWNOS_ICON_THEME:?}/install.sh" --dest "$pkgdir/usr/share/icons"
     install -Dm644 -t "$pkgdir/usr/share/backgrounds/crownos" "$startdir"/backgrounds/*
     install -Dm644 -t "$pkgdir/usr/share/glib-2.0/schemas" "$startdir/theme/90_crownos-theme.gschema.override"
@@ -128,7 +128,7 @@ _package_defaults() {
     install -Dm644 -t "$pkgdir/usr/share/crownos/defaults" "$_defaults"/*.ron
     install -Dm644 -t "$pkgdir/usr/share/crownos/templates" "$_defaults"/templates/*
     install -d "$pkgdir/usr/share/crownos/defaults-history"
-    cp -r --no-preserve=ownership -- "$_defaults/history/." "$pkgdir/usr/share/crownos/defaults-history/"
+    cp -R --no-preserve=ownership -- "$_defaults/history/." "$pkgdir/usr/share/crownos/defaults-history/"
 }
 
 # crownos-updated and crownos-update-notify ship in crownos-update, which
@@ -159,9 +159,8 @@ _package_remote_desktop() {
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$startdir/remote-desktop/crownos-remoted.service"
 }
 
-# The linux-cachyos kernel has Yama with ptrace_scope 1 as its default, but no
-# file sets it. The drop-in keeps it when a kernel or package changes the
-# default.
+# Yama has ptrace_scope 1 as its default in the linux kernel, but no file sets
+# it. The drop-in keeps it when a kernel or package changes the default.
 _package_ptrace_scope() {
     install -Dm644 -t "$pkgdir/usr/lib/sysctl.d" "$startdir/ptrace/90-crownos-ptrace-scope.conf"
 }

@@ -1,0 +1,30 @@
+# shellcheck shell=bash disable=SC2034,SC2154
+# The AUR PKGBUILD of yay (https://aur.archlinux.org/packages/yay), built by
+# CrownOS. pkgrel is above the 13.1.0-2 of CachyOS, so an update from
+# CrownOS 0.5.0 replaces the CachyOS build.
+
+pkgname=yay
+pkgver=13.1.0
+pkgrel=3
+pkgdesc='Yet another yogurt. Pacman wrapper and AUR helper written in go.'
+arch=(x86_64)
+url='https://github.com/Jguer/yay'
+license=('GPL-3.0-or-later')
+options=(!lto)
+depends=('pacman>6.1' git)
+makedepends=('go>=1.26')
+optdepends=('sudo: privilege elevation' 'doas: privilege elevation')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('acd3c97fac52449ba3589fefc076b90f42fa5072ef274f5bcbcd381f50b2701a')
+
+build() {
+    export GOPATH=$srcdir/gopath GOTOOLCHAIN=local CGO_ENABLED=1
+    export CGO_CPPFLAGS=$CPPFLAGS CGO_CFLAGS=$CFLAGS CGO_CXXFLAGS=$CXXFLAGS CGO_LDFLAGS=$LDFLAGS
+    cd "$pkgname-$pkgver" || return
+    make VERSION="$pkgver" DESTDIR="$pkgdir" PREFIX=/usr build
+}
+
+package() {
+    cd "$pkgname-$pkgver" || return
+    make VERSION="$pkgver" DESTDIR="$pkgdir" PREFIX=/usr install
+}

@@ -1,5 +1,5 @@
 # Looks daily for CrownOS packages that no longer link against the current Arch
-# and CachyOS packages (scripts/link-check.sh, docs/publishing.md). It checks
+# packages (scripts/link-check.sh, docs/publishing.md). It checks
 # the testing channel and stable with every release that an installed system
 # steps through. One open issue labelled link-check holds the result: a new
 # report adds a comment, a clean run closes the issue.
@@ -26,10 +26,6 @@ jobs:
     if: github.repository == 'Crown-OS/crownos-iso'
     runs-on: ubuntu-latest
     container: archlinux:latest
-    strategy:
-      fail-fast: false
-      matrix:
-        microarch: [generic, v3, znver4]
     steps:
       - name: Toolchain
         run: pacman -Syu --noconfirm --needed base-devel git python jq libarchive gnupg
@@ -44,7 +40,7 @@ jobs:
           CROWNOS_LINK_CHECK_OUTPUT: ${{ github.workspace }}/target/link-check/testing
         run: |
           status=0
-          scripts/link-check.sh channel testing ${{ matrix.microarch }} || status=$?
+          scripts/link-check.sh channel testing || status=$?
           [ "$status" -le 1 ] || exit "$status"
       - name: Check the release chain
         if: ${{ !cancelled() }}
@@ -52,12 +48,12 @@ jobs:
           CROWNOS_LINK_CHECK_OUTPUT: ${{ github.workspace }}/target/link-check/chain
         run: |
           status=0
-          scripts/link-check.sh chain ${{ matrix.microarch }} || status=$?
+          scripts/link-check.sh chain || status=$?
           [ "$status" -le 1 ] || exit "$status"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: link-check-${{ matrix.microarch }}
+          name: link-check
           path: target/link-check
           retention-days: 14
 
@@ -78,7 +74,7 @@ jobs:
             exit 1
           fi
           complete=false
-          [ "${#reports[@]}" -eq 6 ] && complete=true
+          [ "${#reports[@]}" -eq 2 ] && complete=true
           body=reports/body.md
           {
             echo "The daily link check found packages whose shared libraries are not provided."
@@ -86,9 +82,8 @@ jobs:
             echo
             for report in "${reports[@]}"; do
               [ "$(jq length "$report")" -gt 0 ] || continue
-              microarch=${report#reports/link-check-}
               scope=${report%/report.json}
-              echo "### ${microarch%%/*}, ${scope##*/}"
+              echo "### ${scope##*/}"
               jq -r '.[] | "- \(.severity): \(.release) \(.package) \(.elf) needs \(.missing); now provided by \(.now_provided_by)"' "$report"
               echo
             done
@@ -98,7 +93,7 @@ jobs:
           issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label link-check --state open --json number --jq '.[0].number // empty')
           if [ "$findings" -eq 0 ]; then
             if [ "$complete" != true ]; then
-              echo "::error::only ${#reports[@]} of 6 reports exist; the issue stays as it is"
+              echo "::error::only ${#reports[@]} of 2 reports exist; the issue stays as it is"
               exit 1
             fi
             if [ -n "$issue" ]; then
@@ -107,7 +102,7 @@ jobs:
             exit 0
           fi
           gh label create link-check --repo "$GITHUB_REPOSITORY" --color B60205 \
-            --description "A CrownOS package does not link against current Arch or CachyOS" 2>/dev/null || true
+            --description "A CrownOS package does not link against current Arch" 2>/dev/null || true
           printf '\n<!-- report-hash: %s -->\n' "$hash" >> "$body"
           if [ -z "$issue" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --label link-check \
@@ -119,4 +114,4 @@ jobs:
               gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$body"
             fi
           fi
-          [ "$complete" = true ] || { echo "::error::only ${#reports[@]} of 6 reports exist"; exit 1; }
+          [ "$complete" = true ] || { echo "::error::only ${#reports[@]} of 2 reports exist"; exit 1; }

@@ -2,7 +2,7 @@
 Operation = Install
 Operation = Upgrade
 Type = Package
-Target = linux-cachyos
+Target = linux
 
 [Action]
 Description = Copying the kernel to the EFI partition...

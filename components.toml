@@ -174,6 +174,10 @@ name = "crownos-yazi"
 source = "packaging/crownos-yazi"
 
 [[package]]
+name = "yay"
+source = "packaging/yay"
+
+[[package]]
 name = "crownos-agent-skills"
 source = "packaging/crownos-agent-skills"
 

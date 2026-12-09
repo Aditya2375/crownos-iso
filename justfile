@@ -1,16 +1,15 @@
 installer := "../crownos-installer"
 export SUDO_ASKPASS := justfile_directory() / "scripts/sudo-askpass"
-cachyos_key := "F3B607488DB35A47"
 
 default:
     @just --list
 
 # Build the ISO from the packages pinned in components.toml
-build *args: trust-cachyos
+build *args:
     scripts/build.sh {{args}}
 
 # Build the ISO with a local installer checkout, and the crownos-setup package it holds, instead of the release
-build-local *args: trust-cachyos
+build-local *args:
     scripts/build.sh --installer {{installer}} {{args}}
 
 # Download and build every package of components.toml into target/repo
@@ -36,12 +35,6 @@ gen-pkgbuilds out="../crownos-pkgbuilds": resolve
 # Fail if a pinned component's default branch is ahead of its pinned tag
 gate:
     scripts/gate.sh
-
-# Let pacman verify packages from the CachyOS repository
-trust-cachyos:
-    @pacman-key --list-keys {{cachyos_key}} >/dev/null 2>&1 || \
-        { sudo -A pacman-key --recv-keys {{cachyos_key}} --keyserver keyserver.ubuntu.com \
-        && sudo -A pacman-key --lsign-key {{cachyos_key}}; }
 
 # Boot an ISO in QEMU [default: the newest one in out/]
 run iso="":

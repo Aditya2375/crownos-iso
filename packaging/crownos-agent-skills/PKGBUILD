@@ -34,7 +34,7 @@ package() {
     [[ -f $config_docs/index.md ]] || { printf 'error: %s is missing; run cargo xtask config-docs in crownos-config\n' "$config_docs" >&2; return 1; }
 
     install -d "$pkgdir$_skills"
-    cp -r --no-preserve=ownership -- "$startdir"/skills/. "$pkgdir$_skills/"
+    cp -R --no-preserve=ownership -- "$startdir"/skills/. "$pkgdir$_skills/"
     install -Dm644 "$plugins_skill" "$pkgdir$_skills/crownos-plugins/SKILL.md"
     install -Dm644 -t "$pkgdir/usr/share/doc/crownos/config" "$config_docs"/*.md
     install -Dm644 "$startdir/README.md" "$pkgdir/usr/share/doc/crownos/agent-skills.md"

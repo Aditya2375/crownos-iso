@@ -148,24 +148,27 @@ rollback that had no marker is found when snapper describes it as "Recovered
 from snapshot". `tests/rollback-roots.sh` tests this on a loop btrfs image; the
 `rollback-roots` job of `ci.yml` runs it.
 
+The ISO builds the AUR helper `yay` from its upstream source. Install the Go
+toolchain and gettext on a build host that resolves the package manifest.
+
 ## Link check
 
 A package declares plain dependencies (`depend = ffmpeg`). Pacman does not know
 which sonames a program needs, so a new `ffmpeg` can remove a library that a
 CrownOS program loads at start. `scripts/link-check.sh` finds this before a user
 does. For each release it takes the CrownOS packages of the release and the
-packages that pacman resolves for them from the current Arch and CachyOS
-databases, with the repository order of an installed system for the CPU target
-(`generic`, `v3` or `znver4`, as in `crownos-installer`). It reads the `NEEDED`
+packages that pacman resolves for them from the current Arch databases, with
+the repository order of an installed system (as in `crownos-installer`). It
+reads the `NEEDED`
 entries of each ELF file with `readelf` and reports each soname that no package
 provides. It also reports a CrownOS package that another repository shadows and
 a dependency that pacman cannot resolve.
 
 | Command | Checks |
 |---|---|
-| `link-check.sh repo DIR MICROARCH` | the unsigned repository that `manifest.sh resolve` made; `release.yml` runs it for `generic` |
-| `link-check.sh channel CHANNEL MICROARCH` | a published channel: `testing`, `stable` or a tag such as `v0.3.0` |
-| `link-check.sh chain MICROARCH` | `stable`, and each release in its manifest that has a published `repo-v<version>` |
+| `link-check.sh repo DIR` | the unsigned repository that `manifest.sh resolve` made; `release.yml` runs it |
+| `link-check.sh channel CHANNEL` | a published channel: `testing`, `stable` or a tag such as `v0.3.0` |
+| `link-check.sh chain` | `stable`, and each release in its manifest that has a published `repo-v<version>` |
 
 Exit status 0 is a pass and 1 is a breakage. Status 2 means that a mirror or an
 HTTP request failed. Status 3 means another error, such as a missing tool.
@@ -196,7 +199,7 @@ A soname counts as provided when a file of that name is in `usr/lib` or in a
 `RUNPATH` directory of the file that needs it (`$ORIGIN` is written out). The
 check does not see a library that a program loads with `dlopen`. It reads the
 signature of each manifest and database with the CrownOS key. It does not check
-the signatures of the Arch and CachyOS databases, because it installs nothing
+the signatures of the Arch databases, because it installs nothing
 from them.
 
 ## components.toml

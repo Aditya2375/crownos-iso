@@ -2,9 +2,8 @@
 # from the offline mirror, beside crownos-base.
 base
 efibootmgr
-linux-cachyos
+linux
 linux-firmware
 mkinitcpio
 nvim
 sudo
-yay

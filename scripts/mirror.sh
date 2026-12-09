@@ -47,7 +47,15 @@ for list in "${lists[@]}"; do retry pacman_on_list "$list" -Sw; done
 declare -A selected
 for list in "${lists[@]}"; do
     listed=$(files_of "$list")
-    while read -r file; do selected[$file]=1 selected[$file.sig]=1; done <<<"$listed"
+    while read -r file; do
+        [[ -n ${selected[$file]:-} ]] && continue
+        packager=$(bsdtar -qxOf "$cache/$file" .PKGINFO | grep '^packager = ')
+        if [[ ${packager,,} == *cachyos* ]]; then
+            printf 'error: %s was packaged by CachyOS\n' "$file" >&2
+            exit 1
+        fi
+        selected[$file]=1 selected[$file.sig]=1
+    done <<<"$listed"
 done
 for path in "$cache"/*; do
     [[ -n ${selected[${path##*/}]:-} ]] || rm -rf -- "$path" || echo "warning: cannot prune $path" >&2
