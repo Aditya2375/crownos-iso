@@ -47,6 +47,7 @@ package() {
     _package_appstore
     _package_process_monitor
     _package_windows_apps
+    _package_gaming
     _package_memory
     _package_automount
     _package_updates
@@ -109,6 +110,12 @@ _package_windows_apps() {
     install -Dm755 -t "$pkgdir/usr/bin" "$startdir/windows-apps/crownos-windows-apps"
     install -Dm644 -t "$pkgdir/usr/share/polkit-1/actions" "$startdir/windows-apps/org.crownos.windows-apps.policy"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/system" "$startdir/windows-apps/crownos-windows-apps.service"
+}
+
+_package_gaming() {
+    install -Dm755 -t "$pkgdir/usr/bin" "$startdir/gaming/crownos-gaming"
+    install -Dm644 -t "$pkgdir/usr/share/polkit-1/actions" "$startdir/gaming/org.crownos.gaming.policy"
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/system" "$startdir/gaming/crownos-gaming.service"
 }
 
 _package_memory() {
