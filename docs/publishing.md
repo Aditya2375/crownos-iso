@@ -148,8 +148,9 @@ rollback that had no marker is found when snapper describes it as "Recovered
 from snapshot". `tests/rollback-roots.sh` tests this on a loop btrfs image; the
 `rollback-roots` job of `ci.yml` runs it.
 
-The ISO builds the AUR helper `yay` from its upstream source. Install the Go
-toolchain and gettext on a build host that resolves the package manifest.
+The ISO builds the AUR packages `yay` and `dmemcg-booster` from their upstream
+source. Install Go, Rust, libdrm and gettext on a build host that resolves the
+package manifest.
 
 ## Link check
 

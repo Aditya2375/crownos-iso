@@ -71,7 +71,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Toolchain
-        run: pacman -Syu --noconfirm --needed base-devel github-cli git go neovim yazi python jq shellcheck just rust pacman-contrib libarchive sudo gtk-update-icon-cache
+        run: pacman -Syu --noconfirm --needed base-devel github-cli git go libdrm neovim yazi python jq shellcheck just rust pacman-contrib libarchive sudo gtk-update-icon-cache
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -134,7 +134,7 @@ jobs:
       skip_iso: ${{ steps.skip.outputs.skip_iso }}
     steps:
       - name: Toolchain
-        run: pacman -Syu --noconfirm --needed base-devel github-cli git go neovim yazi python jq pacman-contrib libarchive sudo gtk-update-icon-cache
+        run: pacman -Syu --noconfirm --needed base-devel github-cli git go libdrm neovim yazi python jq rust pacman-contrib libarchive sudo gtk-update-icon-cache
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0

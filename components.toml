@@ -178,6 +178,10 @@ name = "yay"
 source = "packaging/yay"
 
 [[package]]
+name = "dmemcg-booster"
+source = "packaging/dmemcg-booster"
+
+[[package]]
 name = "crownos-agent-skills"
 source = "packaging/crownos-agent-skills"
 
