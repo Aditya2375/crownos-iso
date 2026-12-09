@@ -1,15 +1,26 @@
 #!/bin/sh
 # shellcheck disable=SC2086
-# Turns the CachyOS gaming packages on or off. They are installed by
-# crownos-gaming.service once the machine is online.
+# Turns the gaming packages on or off. They come from the Arch Linux
+# repositories and are installed by crownos-gaming.service once the machine
+# is online.
 set -eu
 
 unit=crownos-gaming.service
-packages='cachyos-gaming-meta cachyos-gaming-applications'
+packages='steam lutris gamescope gamemode lib32-gamemode mangohud lib32-mangohud umu-launcher wine winetricks'
+
+# Steam and Wine need the 32-bit driver of each installed graphics driver.
+# Name them, so that pacman does not select a provider for another GPU.
+graphics_packages() {
+    for driver in mesa vulkan-intel vulkan-nouveau vulkan-radeon nvidia-utils; do
+        if pacman -Qq "$driver" >/dev/null 2>&1; then
+            printf 'lib32-%s ' "$driver"
+        fi
+    done
+}
 
 case "${1-}" in
 install)
-    exec pacman -Syu --needed --noconfirm $packages
+    exec pacman -Syu --needed --noconfirm $packages $(graphics_packages)
     ;;
 on)
     exec systemctl enable --now --no-block "$unit"

@@ -1,5 +1,5 @@
 [Unit]
-Description=Install the CachyOS gaming packages
+Description=Install Steam and the gaming packages
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=!/usr/bin/steam
